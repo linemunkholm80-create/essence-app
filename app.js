@@ -480,7 +480,7 @@ function myBudget() { try { return JSON.parse(localStorage.getItem('stil.budget'
 function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); }
 function sugWhy(s) {
   const p = +st.me.essences[s.k] || 0, d = EN.dosage(p).label.toLowerCase();
-  return `${cap1(s.q)} is a ${essName(s.k)} piece. ${essName(s.k)} is ${p} % of you, so wear it as ${d}.${s.color ? ` ${cap1(s.color.n)} is from your ${EN.season(st.me.season)?.name || 'colour season'} palette.` : ''}`;
+  return `${cap1(s.q)} is a ${essName(s.k)} piece. ${essName(s.k)} is ${p} % of you, so wear it as ${d}.${s.color ? ` ${cap1(s.color.n)} is from your ${EN.season(st.me.season)?.name || 'colour season'} palette.` : ''}${s.metal ? ` ${cap1(s.metal.n)} is one of the best metals for ${EN.season(st.me.season)?.name || 'your colour season'}.` : ''}`;
 }
 function myShops() { try { return JSON.parse(localStorage.getItem('stil.shops') || '[]'); } catch (_) { return []; } }
 function findClothes() {
@@ -492,7 +492,7 @@ function findClothes() {
   <h2>Ideas for you</h2>
   <div class="chips">${['', ...cats()].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
-  <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span><p class="mute" style="margin:6px 0 0;font-size:13px">${esc(sugWhy(s))}</p>
+  <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || s.metal?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span><p class="mute" style="margin:6px 0 0;font-size:13px">${esc(sugWhy(s))}</p>
   <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wish="${i}">+ Wishlist</a></div></div></div>`).join('') : '<p class="empty">No suggestions for that combination. Try another type.</p>'}</div>
   ${mx.length ? `<h2>One piece, two essences</h2><p class="mute">The cut from one of your essences, the fabric from another.</p><div class="card">${mx.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.cutK)}">${essName(s.cutK)} cut</span> <span class="tag" style="--c:${essColor(s.fabK)}">${essName(s.fabK)} fabric</span><p class="mute" style="margin:6px 0 0;font-size:13px">${esc(`The shape is ${essName(s.cutK)}, the fabric is ${essName(s.fabK)}, so one piece carries two of your essences.${s.color ? ` ${cap1(s.color.n)} is from your colour season.` : ''}`)}</p>
   <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wishm="${i}">+ Wishlist</a></div></div></div>`).join('')}</div>` : ''}
@@ -701,20 +701,97 @@ V.dukke = () => {
   const sel = st.doll.layers.find(l => l.uid === st.doll.sel);
   return `<h1>AI-me</h1>
   <div class="stage" id="stage"><img class="body" data-blob="${esc(p.body)}" alt="You">${st.doll.layers.map(l => `<img class="layer${l.uid === st.doll.sel ? ' sel' : ''}" data-l="${l.uid}" data-blob="${esc(st.items.find(i => i.id === l.item)?.cutout || '')}" alt="" draggable="false" style="${layerStyle(l)}">`).join('')}</div>
-  <p class="mute" style="margin:6px 0">Drag the clothes into place. Pinch with two fingers to scale and rotate.</p>
+  <p class="mute" id="posebar" style="margin:6px 0" ${st.poseBusy ? '' : 'hidden'}>Finding your shoulders, waist and feet on the photo…</p>
+  <p class="mute" style="margin:6px 0">Tap a piece below and the app puts it on you. A new top replaces the old one, a dress replaces top and bottom. To adjust, tap a piece on the photo and drag or pinch it.</p>
   ${sel ? `<div class="card"><label class="f">Size</label><input type="range" id="lw" min="0.05" max="1.6" step="0.01" value="${sel.w}"><label class="f">Rotation</label><input type="range" id="lr" min="-180" max="180" step="1" value="${sel.r}">
   <div class="row" style="margin-top:10px"><button class="btn small ghost" id="lf">Flip</button><button class="btn small ghost" id="lu">Forward</button><button class="btn small ghost" id="ld">Backward</button><button class="btn small ghost" id="lx">Remove</button></div></div>` : ''}
-  <h3>Ready for AI-me</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div><details class="why"><summary>Fine-tune a cut-out</summary><div class="rack">${ready.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Fine-tune ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div></details>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
+  <h3>Tap to put on</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div><details class="why"><summary>Fine-tune a cut-out</summary><div class="rack">${ready.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Fine-tune ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div></details>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
   ${raw.length ? `<h3>Cut out from your wardrobe</h3><div class="rack">${raw.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Cut out ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">Add clothes with a photo in your Wardrobe to try them on.</p>'}
   <div class="row" style="margin-top:12px"><button class="btn small" id="save" ${st.doll.layers.length ? '' : 'disabled'}>Save look</button><button class="btn small ghost" id="clr">Clear clothes</button><label class="btn small ghost">Change photo<input type="file" accept="image/*" id="bodyIn2" hidden></label></div>
   ${st.looks.filter(l => !l.kind).length ? `<h2>My looks</h2>${st.looks.filter(l => !l.kind).map(l => `<div class="card row between"><span><b>${esc(l.name)}</b><br><small>${l.layers.length} pieces</small></span><span class="row"><button class="btn small ghost" data-look="${l.id}">Show</button><button class="btn small ghost" data-dlook="${l.id}">Delete</button></span></div>`).join('')}` : ''}`;
 };
+// ---------- automatic dressing ----------
+// A small pose model (MediaPipe, runs on the phone) finds shoulders, hips, knees, ankles and wrists on the
+// full-length photo once. Each piece is then placed on the right part of the body in the right size.
+const POSE_V = '0.10.21';
+let poser = null;
+async function detectPose(blobId) {
+  const blob = await DB.blob(blobId), img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
+  const W = img.naturalWidth, H = img.naturalHeight;
+  try {
+    const vis = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${POSE_V}/vision_bundle.mjs`);
+    if (!poser) {
+      const fs = await vis.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${POSE_V}/wasm`);
+      poser = await vis.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task' }, runningMode: 'IMAGE', numPoses: 1 });
+    }
+    const lm = poser.detect(img).landmarks?.[0];
+    URL.revokeObjectURL(img.src);
+    if (!lm) return { ok: false, W, H, for: blobId };
+    const g = i => [lm[i].x, lm[i].y];
+    return { ok: true, W, H, for: blobId, nose: g(0), ls: g(11), rs: g(12), lw: g(15), rw: g(16), lh: g(23), rh: g(24), lk: g(25), rk: g(26), la: g(27), ra: g(28), lf: g(31), rf: g(32) };
+  } catch (e) { console.warn('pose', e); URL.revokeObjectURL(img.src); return { ok: false, W, H, for: blobId, err: 1 }; }
+}
+// typical proportions of a straight, full-length photo, used when the model finds no person
+const POSE_GUESS = { nose: [.5, .1], ls: [.6, .21], rs: [.4, .21], lw: [.66, .5], rw: [.34, .5], lh: [.56, .5], rh: [.44, .5], lk: [.55, .7], rk: [.45, .7], la: [.54, .9], ra: [.46, .9], lf: [.56, .95], rf: [.44, .95] };
+const SLOT = { Overdel: 'top', Underdel: 'bottom', Kjole: 'dress', Jakke: 'jacket', Sko: 'shoes', Taske: 'bag', Smykke: 'jewel', Tilbehør: 'acc' };
+function placePiece(item, pose, ar) {
+  const P = pose && pose.ok ? pose : { ...POSE_GUESS, W: pose?.W || 600, H: pose?.H || 1400 };
+  const W = P.W, H = P.H, px = k => ({ x: P[k][0] * W, y: P[k][1] * H }), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const ls = px('ls'), rs = px('rs'), lh = px('lh'), rh = px('rh'), la = px('la'), ra = px('ra'), nose = px('nose');
+  const sh = mid(ls, rs), hip = mid(lh, rh), ank = mid(la, ra), sw = Math.hypot(ls.x - rs.x, ls.y - rs.y), hw = Math.hypot(lh.x - rh.x, lh.y - rh.y);
+  const torso = hip.y - sh.y, waist = sh.y + torso * 0.72, n = (item.name || '').toLowerCase();
+  const neckY = sh.y - sw * 0.12, wrist = [px('lw'), px('rw')].sort((a, b) => b.y - a.y)[0];
+  // box: centre x, top y, width (px). z = layer order
+  const top = (w, y, x = sh.x) => ({ x, top: y, w });
+  let b, z = 4;
+  switch (item.cat) {
+    case 'Overdel': b = top(sw * 1.45, neckY); z = 4; break;
+    case 'Jakke': b = top(sw * 1.62, neckY - sw * 0.04); z = 6; break;
+    case 'Kjole': b = top(sw * 1.5, neckY); z = 4; break;
+    case 'Underdel': b = top(Math.max(hw * 1.95, sw * 1.05), waist); z = 3; break;
+    case 'Sko': { const feet = mid(px('lf'), px('rf')); const w = Math.abs(la.x - ra.x) + sw * 0.55; b = { x: (ank.x + feet.x) / 2, w, top: ank.y - w * ar * 0.45 }; z = 2; break; }
+    case 'Taske': b = { x: wrist.x, w: sw * 0.62, top: wrist.y - sw * 0.25 }; z = 8; break;
+    case 'Smykke':
+      if (/ring|bracelet|armb|bangle|cuff/.test(n)) b = { x: wrist.x, w: sw * 0.16, top: wrist.y - sw * 0.08 };
+      else if (/earring|ørering|øreri/.test(n)) b = { x: nose.x + sw * 0.17, w: sw * 0.09, top: nose.y + sw * 0.02 };
+      else if (/brooch|broche/.test(n)) b = { x: sh.x + sw * 0.18, w: sw * 0.15, top: sh.y + torso * 0.12 };
+      else b = top(sw * 0.42, neckY + sw * 0.04);
+      z = 9; break;
+    default:
+      if (/hat|cap|beret|hue|kasket/.test(n)) b = { x: nose.x, w: sw * 0.8, top: nose.y - sw * 0.75 };
+      else if (/belt|bælte/.test(n)) b = { x: hip.x, w: sw * 1.05, top: waist - sw * 0.05 };
+      else if (/scarf|tørklæde|shawl|sjal/.test(n)) b = top(sw * 0.9, neckY);
+      else if (/sunglass|solbrille|glasses|brille/.test(n)) b = { x: nose.x, w: sw * 0.38, top: nose.y - sw * 0.17 };
+      else if (/glove|handske/.test(n)) b = { x: wrist.x, w: sw * 0.3, top: wrist.y - sw * 0.1 };
+      else b = top(sw * 0.6, neckY);
+      z = 9;
+  }
+  if (item.cat === 'Kjole' || item.cat === 'Underdel') {           // stop a long skirt or dress at the feet
+    const maxH = ank.y + sw * 0.1 - b.top; if (b.w * ar > maxH && maxH > 0) b.w = Math.max(b.w * 0.85, maxH / ar);
+  }
+  return { x: b.x / W, y: (b.top + b.w * ar / 2) / H, w: b.w / W, z };
+}
+async function dressWith(item) {
+  const D = st.doll, slot = SLOT[item.cat] || 'acc';
+  const img = new Image(); img.src = await DB.url(item.cutout); await img.decode();
+  const ar = img.naturalHeight / img.naturalWidth;
+  const clash = { dress: ['top', 'bottom', 'dress'], top: ['top', 'dress'], bottom: ['bottom', 'dress'] }[slot] || (slot === 'jewel' || slot === 'acc' ? [] : [slot]);
+  D.layers = D.layers.filter(l => { const it = st.items.find(i => i.id === l.item); return it && !clash.includes(SLOT[it.cat] || 'acc'); });
+  D.layers = D.layers.filter(l => l.item !== item.id);
+  const p = placePiece(item, st.me.pose, ar), l = { uid: DB.uid(), item: item.id, x: p.x, y: p.y, w: p.w, r: 0, z: p.z, flip: false };
+  D.layers.push(l); D.sel = null;
+}
+
 const layerStyle = l => `left:${l.x * 100}%;top:${l.y * 100}%;width:${l.w * 100}%;z-index:${l.z};transform:translate(-50%,-50%) rotate(${l.r}deg) scaleX(${l.flip ? -1 : 1})`;
 V.dukkeMount = v => {
   const bi = $('#bodyIn', v);
   if (bi) { bi.onchange = async e => { const f = e.target.files[0]; if (!f) return; st.me.body = await DB.putBlob(await shrink(f, 1400)); await saveProfile(st.me); render(); }; return; }
   const stage = $('#stage', v), D = st.doll;
-  $$('[data-add]', v).forEach(b => b.onclick = () => { const z = Math.max(0, ...D.layers.map(l => l.z)) + 1; const l = { uid: DB.uid(), item: b.dataset.add, x: 0.5, y: 0.45, w: 0.5, r: 0, z, flip: false }; D.layers.push(l); D.sel = l.uid; render(); });
+  $$('[data-add]', v).forEach(b => b.onclick = async () => { const it = st.items.find(i => i.id === b.dataset.add); if (!it) return; await dressWith(it); render(); });
+  if (st.me.body && st.me.pose?.for !== st.me.body && !st.poseBusy) {
+    st.poseBusy = true; const pb = $('#posebar', v); if (pb) pb.hidden = false;
+    detectPose(st.me.body).then(async pose => { st.poseBusy = false; st.me.pose = pose; await saveProfile(st.me); if (!pose.ok) toast(pose.err ? 'Could not load the body finder. Pieces are placed by typical proportions.' : 'Could not find a person on the photo. Try a straight, full-length photo.'); if (location.hash === '#dukke') render(); });
+  }
   $$('[data-cut]', v).forEach(b => b.onclick = () => cutoutEditor(st.items.find(i => i.id === b.dataset.cut)));
   const sel = () => D.layers.find(l => l.uid === D.sel);
   const repaint = l => { const el = $(`[data-l="${l.uid}"]`, stage); if (el) el.style.cssText = layerStyle(l); };

@@ -72,6 +72,10 @@
     return formula(profile).map(f => ({ k: f.k, label: `${f.info.name} · ${f.dose.label}`, dose: f.dose.label }));
   }
 
+  function metalHex(m) {
+    const t = [[/rose gold/, '#E0A890'], [/champagne/, '#E2CFA6'], [/white gold/, '#DCDCD6'], [/platinum/, '#D5D6D2'], [/gunmetal/, '#53565A'], [/pewter/, '#8E918F'], [/silver/, '#C0C2C4'], [/copper/, '#C27A4E'], [/brass/, '#C9A646'], [/bronze/, '#9C7445'], [/antique gold|matte gold/, '#B8954F'], [/gold/, '#D9B96E']];
+    return (t.find(([r]) => r.test(m)) || [0, '#ccc'])[1];
+  }
   // ---------- clothing suggestions ----------
   function suggestions(profile, { cat = '', ess = '', n = 12 } = {}) {
     const se = season(profile.season), fm = formula(profile).filter(f => !ess || f.k === ess);
@@ -91,7 +95,16 @@
       const list = colors.filter(c => groups.includes(c.g));
       return list.length ? list[(idx * 7 + i.q.length) % list.length] : null;
     };
-    return pool.slice(0, n).map((i, idx) => { const c = pick(i, idx); return { ...i, color: c, query: (c ? c.n.toLowerCase() + ' ' : '') + i.q }; });
+    // jewellery is chosen by metal from the colour season, never by a palette colour (no "turquoise pearls")
+    const metals = [...(se?.metals?.best || []), ...(se?.metals?.ok || [])];
+    return pool.slice(0, n).map((i, idx) => {
+      if (i.cat === 'Smykke') {
+        const m = metals.length ? metals[idx % metals.length] : '';
+        const hasMetal = /gold|silver|platinum|copper|brass|bronze|pewter/.test(i.q), pearl = /pearl/.test(i.q);
+        return { ...i, color: null, metal: m ? { n: m, h: metalHex(m) } : null, query: !m || hasMetal ? i.q : pearl ? `${i.q} ${m}` : `${m} ${i.q}` };
+      }
+      const c = pick(i, idx); return { ...i, color: c, query: (c ? c.n.toLowerCase() + ' ' : '') + i.q };
+    });
   }
   // Mixed pieces: the cut from one of your essences, the fabric from another.
   function mixes(profile, { cat = '', n = 8 } = {}) {
