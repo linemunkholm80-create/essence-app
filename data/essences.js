@@ -332,20 +332,20 @@ window.GARMENT_NOUN = { Jakke: 'jacket', Overdel: 'blouse', Underdel: 'skirt', K
 // Style directions a user can say she loves. Used to match muses on the look
 // she wants, independent of essence percentages.
 window.STYLE_WISHES = [
-  { id: 'old-hollywood', name: 'Old Hollywood', kw: ['1930s', '1940s', '1950s', 'hollywood', 'film noir', 'stole', 'bias-cut', 'starlet'] },
-  { id: 'parisian', name: 'Parisian chic', kw: ['paris', 'french', 'trench', 'ysl', 'breton', 'chic', 'chignon', 'nouvelle vague'] },
-  { id: 'minimal', name: 'Minimal', kw: ['minimal', 'clean', 'simple', 'column', 'slip dress', 'monochrome', 'understated', 'tonal'] },
-  { id: 'quiet-luxury', name: 'Quiet luxury', kw: ['cashmere', 'camel', 'tailored', 'discreet', 'quality', 'cream', 'luxury', 'coat'] },
-  { id: 'romantic', name: 'Romantic', kw: ['velvet', 'silk', 'lace', 'floral', 'rose', 'ruffle', 'draped', 'soft'] },
-  { id: 'power', name: 'Power dressing', kw: ['suit', 'blazer', 'structured', 'shoulder', 'power', 'sharp', 'pencil skirt', 'trouser suit'] },
-  { id: 'sixties', name: '1960s', kw: ['1960s', 'mod', 'shift dress', 'mini', 'pillbox', 'beehive', 'a-line'] },
-  { id: 'seventies', name: '1970s', kw: ['1970s', 'flared', 'boho', 'suede', 'peasant', 'wide collar', 'halter'] },
-  { id: 'nineties', name: '1990s', kw: ['1990s', 'slip dress', 'minimal', 'grunge', 'leather jacket', 'denim'] },
-  { id: 'bohemian', name: 'Bohemian', kw: ['boho', 'linen', 'flowing', 'peasant', 'fringe', 'embroidered', 'maxi'] },
-  { id: 'preppy', name: 'Preppy', kw: ['preppy', 'headband', 'collar', 'pleated', 'cardigan', 'blazer', 'tights', 'plaid'] },
-  { id: 'regal', name: 'Regal', kw: ['royal', 'princess', 'regal', 'coat dress', 'tiara', 'pearls', 'gloves', 'hat'] },
-  { id: 'edgy', name: 'Edgy', kw: ['leather', 'black', 'edgy', 'rock', 'biker', 'boots', 'tuxedo'] },
-  { id: 'ethereal', name: 'Ethereal', kw: ['chiffon', 'tulle', 'sheer', 'floaty', 'gauzy', 'silver', 'cape', 'elven'] },
-  { id: 'period', name: 'Period drama', kw: ['regency', 'victorian', 'edwardian', 'empire', 'corset', 'bonnet', '18', 'gilded'] },
-  { id: 'adventure', name: 'Safari & adventure', kw: ['safari', 'khaki', 'linen', 'boots', 'desert', 'utility', 'explorer'] }
+  { id: 'old-hollywood', d: 'bias-cut gowns, satin, fur stoles, wide-leg trousers, waved hair', name: 'Old Hollywood', kw: ['1930s', '1940s', '1950s', 'hollywood', 'film noir', 'stole', 'bias-cut', 'starlet'] },
+  { id: 'parisian', d: 'trench coat, Breton top, straight jeans, ballet flats, a silk scarf', name: 'Parisian chic', kw: ['paris', 'french', 'trench', 'ysl', 'breton', 'chic', 'chignon', 'nouvelle vague'] },
+  { id: 'minimal', d: 'clean lines, one or two colours, no prints, simple tailoring', name: 'Minimal', kw: ['minimal', 'clean', 'simple', 'column', 'slip dress', 'monochrome', 'understated', 'tonal'] },
+  { id: 'quiet-luxury', d: 'cashmere knits, camel coat, tailored trousers, no logos', name: 'Quiet luxury', kw: ['cashmere', 'camel', 'tailored', 'discreet', 'quality', 'cream', 'luxury', 'coat'] },
+  { id: 'romantic', d: 'silk blouses, velvet, lace, wrap dresses, soft drape', name: 'Romantic', kw: ['velvet', 'silk', 'lace', 'floral', 'rose', 'ruffle', 'draped', 'soft'] },
+  { id: 'power', d: 'trouser suits, sharp blazers, pencil skirts, strong shoulders', name: 'Power dressing', kw: ['suit', 'blazer', 'structured', 'shoulder', 'power', 'sharp', 'pencil skirt', 'trouser suit'] },
+  { id: 'sixties', d: 'shift dresses, A-line minis, boxy jackets, low block heels', name: '1960s', kw: ['1960s', 'mod', 'shift dress', 'mini', 'pillbox', 'beehive', 'a-line'] },
+  { id: 'seventies', d: 'flared trousers, suede, long boho dresses, wide collars', name: '1970s', kw: ['1970s', 'flared', 'boho', 'suede', 'peasant', 'wide collar', 'halter'] },
+  { id: 'nineties', d: 'slip dresses, straight jeans, simple tanks, a leather jacket', name: '1990s', kw: ['1990s', 'slip dress', 'minimal', 'grunge', 'leather jacket', 'denim'] },
+  { id: 'bohemian', d: 'flowing maxi dresses, embroidery, fringe, layered jewellery', name: 'Bohemian', kw: ['boho', 'linen', 'flowing', 'peasant', 'fringe', 'embroidered', 'maxi'] },
+  { id: 'preppy', d: 'blazers, pleated skirts, cable knits, loafers, crisp shirts', name: 'Preppy', kw: ['preppy', 'headband', 'collar', 'pleated', 'cardigan', 'blazer', 'tights', 'plaid'] },
+  { id: 'regal', d: 'coat dresses, gloves, pearls, structured hats, tailored coats', name: 'Regal', kw: ['royal', 'princess', 'regal', 'coat dress', 'tiara', 'pearls', 'gloves', 'hat'] },
+  { id: 'edgy', d: 'leather jackets, black, boots, sharp cuts, hardware', name: 'Edgy', kw: ['leather', 'black', 'edgy', 'rock', 'biker', 'boots', 'tuxedo'] },
+  { id: 'ethereal', d: 'chiffon, sheer layers, floaty dresses, delicate silver', name: 'Ethereal', kw: ['chiffon', 'tulle', 'sheer', 'floaty', 'gauzy', 'silver', 'cape', 'elven'] },
+  { id: 'period', d: 'empire waists, corset lines, high collars, long gloves', name: 'Period drama', kw: ['regency', 'victorian', 'edwardian', 'empire', 'corset', 'bonnet', '18', 'gilded'] },
+  { id: 'adventure', d: 'safari jackets, khaki, linen shirts, boots, utility pockets', name: 'Safari & adventure', kw: ['safari', 'khaki', 'linen', 'boots', 'desert', 'utility', 'explorer'] }
 ];

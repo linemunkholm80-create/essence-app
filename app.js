@@ -9,7 +9,7 @@ const CATS = ['Overdel', 'Underdel', 'Kjole', 'Jakke', 'Sko', 'Taske', 'Smykke',
 const CAT_LABEL = { Overdel: 'Top', Underdel: 'Bottom', Kjole: 'Dress', Jakke: 'Jacket', Sko: 'Shoes', Taske: 'Bag', Smykke: 'Jewellery', 'Tilbehør': 'Accessory' };
 const catLabel = c => CAT_LABEL[c] || c;
 const FLAGS = [['dramatic', 'Shine, bold shapes, statement'], ['romantic', 'Velvet, silk, draping, wrap'], ['classic', 'Tailored, symmetrical, traditional pattern'], ['natural', 'Textured, matte, relaxed, sporty'], ['hs', 'Playful, quirky, small repeating patterns'], ['youthful', 'Sweet, small-scale, bows, tiny flowers'], ['angelic', 'Delicate, sheer, floaty']];
-const st = { profiles: [], me: null, items: [], looks: [], saved: [], find: { cat: '', ess: '', tab: 'clothes' }, gar: 'alle', gtab: 'pieces', ownOnly: true, mus: { kind: '', ess: '', saved: false, n: 12, mode: 'ess' }, doll: { sel: null, layers: [] } };
+const st = { profiles: [], me: null, items: [], looks: [], saved: [], find: { cat: '', ess: '', tab: 'clothes', acc: 'shoes' }, gar: 'alle', gtab: 'pieces', ownOnly: true, mus: { kind: '', ess: '', saved: false, n: 12, mode: 'ess' }, doll: { sel: null, layers: [] } };
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
 function sheet(html, onMount) { const s = $('#sheet'), i = $('.sheet-in', s); i.innerHTML = '<div class="grab"></div>' + html; s.hidden = false; document.body.style.overflow = 'hidden'; onMount && onMount(i); }
@@ -19,11 +19,38 @@ const essColor = k => ES().list[k]?.color || '#999';
 const essName = k => ES().list[k]?.name || '';
 async function hydrate(root = document) { for (const im of $$('[data-blob]', root)) { const u = await DB.url(im.dataset.blob); if (im.tagName === 'IMG') im.src = u; else im.style.backgroundImage = `url("${u}")`; } }
 
+// ---------- gender ----------
+// Women's data is the default. For men, the app swaps in window.MEN (data/men.js) at load.
+const BASE = {};
+function applyGender(p) {
+  const m = p?.gender === 'm' && window.MEN;
+  if (!BASE.saved) {
+    BASE.saved = 1; BASE.ess = structuredClone(window.ESSENCES.list); BASE.avoid = structuredClone(window.ESSENCE_AVOID); BASE.parts = structuredClone(window.ESSENCE_PARTS);
+    BASE.noun = { ...window.GARMENT_NOUN }; BASE.jewel = structuredClone(window.JEWELLERY || {}); BASE.traits = structuredClone(window.TRAITS || []); BASE.muses = window.MUSES || []; BASE.acc = window.ACCESSORIES || {};
+  }
+  const L = window.ESSENCES.list;
+  for (const k of Object.keys(BASE.ess)) L[k] = { ...BASE.ess[k], ...(m ? M_ess(k) : {}) };
+  for (const k of Object.keys(BASE.avoid)) window.ESSENCE_AVOID[k] = m && window.MEN.avoid?.[k] ? { ...BASE.avoid[k], ...window.MEN.avoid[k] } : BASE.avoid[k];
+  for (const k of Object.keys(BASE.parts)) window.ESSENCE_PARTS[k] = m && window.MEN.parts?.[k] ? window.MEN.parts[k] : BASE.parts[k];
+  window.GARMENT_NOUN = m ? { ...BASE.noun, ...(window.MEN.garmentNoun || {}) } : { ...BASE.noun };
+  if (m) delete window.GARMENT_NOUN.Kjole;
+  for (const k of Object.keys(BASE.jewel)) window.JEWELLERY[k] = m && window.MEN.jewellery?.[k] ? window.MEN.jewellery[k] : BASE.jewel[k];
+  window.TRAITS = BASE.traits.map(t => ({ ...t, a: t.a.map((a, i) => ({ ...a, t: (m && window.MEN.traitText?.[t.id + ':' + i]) || a.t })) }));
+  window.MUSES = m ? (window.MEN.muses || []) : BASE.muses;
+  window.ACCESSORIES = m && window.MEN.accessories ? window.MEN.accessories : BASE.acc;
+  document.documentElement.dataset.g = m ? 'm' : 'w';
+  function M_ess(k) { const x = window.MEN.essences?.[k] || {}; return Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)); }
+}
+const isMan = () => st.me?.gender === 'm';
+const cats = () => isMan() ? CATS.filter(c => c !== 'Kjole') : CATS;
+const pro = x => x?.gender === 'm' ? { she: 'he', her: 'his', She: 'He', Her: 'His', herObj: 'him' } : { she: 'she', her: 'her', She: 'She', Her: 'Her', herObj: 'her' };
+
 // ---------- data ----------
 async function load() {
   st.profiles = await DB.all('profiles');
   const id = localStorage.getItem('stil.active');
   st.me = st.profiles.find(p => p.id === id) || st.profiles[0] || null;
+  applyGender(st.me);
   await loadMine();
 }
 async function loadMine() {
@@ -68,7 +95,7 @@ function typedLabel(t) { return { john: 'Typed by John Kitchener', konsulent: 'T
 V.hjem = () => {
   const p = st.me, se = EN.season(p.season), f = EN.formula(p), av = EN.avoids(p);
   return `<section class="hero"><h1>${esc(p.name)}</h1><p class="mute">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>${ribbon(p.essences)}</section>
-  ${p.summary ? `<p><i>${esc(p.summary)}</i></p>` : ''}
+  ${p.summary ? `<p><b>The style I am going for:</b> <i>${esc(p.summary)}</i></p>` : ''}
   <div class="row" style="margin:14px 0"><button class="btn" id="vurder">Assess a piece</button><button class="btn ghost" data-go="find">Find clothes</button></div>
   <h2>Your formula</h2>
   <div class="card">${f.map(x => `<div class="dose" style="--c:${essColor(x.k)}"><b class="pct">${x.p}</b><div><b>${x.info.name} · ${x.dose.label}</b><br><small>${esc(x.dose.text)}</small><details class="av"><summary><small>Wear it as cut, fabric or pattern</small></summary><p><b>Cut:</b> ${esc(x.info.shapes)}</p><p><b>Fabric:</b> ${esc(x.info.fabrics)}</p><p><b>Pattern:</b> ${esc(x.info.prints)}</p><p><b>Accessories:</b> ${esc(x.info.accessories)}</p></details></div></div>`).join('')}</div>
@@ -94,7 +121,7 @@ function avoidGuide(p, se, av, f) {
   ${low || high ? `<div class="card"><h3>Easy to overdo</h3>${low}${high}</div>` : ''}
   ${se ? `<div class="card"><h3>Colours near your face</h3><p class="mute">Fine lower down on the body (trousers, shoes, bags), but not at the neckline.</p>${(se.avoid || []).map(sw).join('')}
     ${se.metals?.avoid?.length ? `<p style="margin-top:10px"><b>Metals:</b> avoid ${esc(se.metals.avoid.join(', '))}.</p>` : ''}
-    ${se.makeup?.avoid ? `<p><b>Make-up:</b> ${esc(se.makeup.avoid)}</p>` : ''}</div>` : ''}
+    ${se.makeup?.avoid && !isMan() ? `<p><b>Make-up:</b> ${esc(se.makeup.avoid)}</p>` : ''}</div>` : ''}
   <div class="card"><h3>Always</h3>${(window.GENERAL_AVOID || []).map(t => `<div class="vl bad">${esc(t)}</div>`).join('')}</div>`;
 }
 V.hjemMount = v => { $('#vurder', v).onclick = () => itemEditor(); const f = $('#farver', v); if (f) f.onclick = () => colorChart(EN.season(st.me.season)); };
@@ -111,8 +138,8 @@ function colorChart(se) {
   sheet(`<h2 style="margin-top:0">${esc(se.name)}</h2><p class="mute">For use in the shop: turn off Night Shift and True Tone and turn the brightness up. Tap a colour to show it full screen.</p>
   ${groups.map(([g, n]) => `<h3>${n}</h3><div class="swatches">${(se.palette[g] || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>`).join('')}
   <h3>Avoid near the face</h3><div class="swatches">${(se.avoid || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>
-  <h3>Makeup</h3><div class="swatches">${['lips', 'blush', 'eyes'].flatMap(k => se.makeup?.[k] || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>
-  <p class="mute">${esc(se.makeup?.avoid || '')}</p><button class="btn ghost wide" data-close>Close</button>`, el => {
+  ${isMan() ? '' : `<h3>Makeup</h3><div class="swatches">${['lips', 'blush', 'eyes'].flatMap(k => se.makeup?.[k] || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>
+  <p class="mute">${esc(se.makeup?.avoid || '')}</p>`}<button class="btn ghost wide" data-close>Close</button>`, el => {
     el.onclick = e => { const b = e.target.closest('.sw'); if (!b) return; const d = document.createElement('div'); d.className = 'full'; d.style.background = b.dataset.h; d.innerHTML = `<h2>${esc(b.dataset.n)}</h2><p>${esc(b.dataset.h)} · tap to close</p>`; d.onclick = () => d.remove(); document.body.appendChild(d); };
   });
 }
@@ -120,12 +147,15 @@ function colorChart(se) {
 // ---------- START / PROFIL ----------
 V.start = () => `<section class="hero"><h1>Welcome to Essence</h1><p>Your personal style guide. Every piece of advice is worked out from your essences and your colour season, and everything you save stays on your own phone.</p></section>
   <div class="card"><label class="f" for="nm">Your name</label><input type="text" id="nm" autocomplete="given-name">
+  <label class="f">Style advice for</label><div class="chips" id="gsel"><button type="button" class="chip on" data-g="w">Women</button><button type="button" class="chip" data-g="m">Men</button></div>
   <label class="f">How were you typed?</label>
   <div class="quiz">${[['john', 'By John Kitchener'], ['konsulent', 'By another consultant'], ['selv', 'I want to test myself']].map(([k, t]) => `<button class="opt" data-t="${k}">${t}</button>`).join('')}</div></div>`;
 V.startMount = v => {
+  $$('[data-g]', v).forEach(b => b.onclick = () => $$('[data-g]', v).forEach(x => x.classList.toggle('on', x === b)));
   $$('[data-t]', v).forEach(b => b.onclick = () => {
     const name = $('#nm', v).value.trim(); if (!name) { toast('Enter your name first'); $('#nm', v).focus(); return; }
-    const p = { id: DB.uid(), name, typedBy: b.dataset.t, essences: {}, season: '', created: Date.now() };
+    const p = { id: DB.uid(), name, typedBy: b.dataset.t, gender: $('#gsel .on', v)?.dataset.g || 'w', essences: {}, season: '', created: Date.now() };
+    applyGender(p);
     if (b.dataset.t !== 'selv') { profileForm(p, true); return; }
     sheet(`<h2 style="margin-top:0">How do you want to start?</h2><div class="warnbox"><b>Self-testing gives suggestions, not a typing.</b> The only reliable way to know your essences is to be typed by John Kitchener or another trained essence consultant.</div>
     <div class="quiz"><button class="opt" id="sq1">Take the essence quiz</button><button class="opt" id="sq2">Check my features</button></div>`, el => { $('#sq1', el).onclick = () => essenceQuiz(p, true); $('#sq2', el).onclick = () => traitsChecklist(p, true); });
@@ -135,20 +165,24 @@ function profileForm(p, isNew) {
   const ess = { ...p.essences };
   sheet(`<h2 style="margin-top:0">${isNew ? 'Your essences' : 'Edit profile'}</h2>
   ${isNew ? '' : `<label class="f" for="pn">Name</label><input type="text" id="pn" value="${esc(p.name)}">
+  <label class="f" for="pg">Style advice for</label><select id="pg"><option value="w"${p.gender !== 'm' ? ' selected' : ''}>Women</option><option value="m"${p.gender === 'm' ? ' selected' : ''}>Men</option></select>
   <label class="f" for="pt">Typed by</label><select id="pt">${[['john', 'John Kitchener'], ['konsulent', 'Another consultant'], ['selv', 'Myself (the quiz)']].map(([k, t]) => `<option value="${k}"${p.typedBy === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`}
   <p class="mute">Enter the percentages from your typing. Together they should add up to 100.</p>
   ${ES().order.map(k => `<div class="ess-in"><label for="e-${k}"><span class="dot" style="--c:${essColor(k)}"></span> ${essName(k)}</label><input type="number" inputmode="numeric" id="e-${k}" min="0" max="100" step="5" value="${+ess[k] || 0}"></div>`).join('')}
   <p id="sum" class="mute"></p>
   <label class="f" for="ps">Colour season</label><select id="ps"><option value="">Choose season</option>${(window.SEASONS || []).map(s => `<option value="${s.id}"${p.season === s.id ? ' selected' : ''}>${esc(s.name)} · ${esc(s.da)}</option>`).join('')}</select>
   <p><button class="btn small ghost" id="sq">Not sure? Take the season quiz</button></p>
-  <label class="f">Styles I love (optional)</label><div class="chips" style="flex-wrap:wrap">${(window.STYLE_WISHES || []).map(w => `<button type="button" class="chip${(p.wishes || []).includes(w.id) ? ' on' : ''}" data-wish="${w.id}">${esc(w.name)}</button>`).join('')}</div>
-  <label class="f" for="psum">Your style description (optional)</label><input type="text" id="psum" value="${esc(p.summary || '')}" placeholder="E.g. Elegant and Sensually Feminine with a Theatrical Edge">
+  <label class="f">Styles I love (optional)</label><div class="wishlist">${(window.STYLE_WISHES || []).map(w => `<button type="button" class="wopt${(p.wishes || []).includes(w.id) ? ' on' : ''}" data-wish="${w.id}"><b>${esc(w.name)}</b><small>${esc(w.d || '')}</small></button>`).join('')}</div>
+  <label class="f">Pieces and fabrics I love (optional)</label><div class="chips" style="flex-wrap:wrap">${(window.STYLE_WORDS || []).filter(w => w.k === 'piece' || w.k === 'fabric').map(w => `<button type="button" class="chip${(p.words || []).includes(w.w) ? ' on' : ''}" data-pw="${esc(w.w)}">${esc(w.w)}</button>`).join('')}</div>
+  <p class="mute" style="font-size:13px">If something you love is not your essence, the Style words page shows a version that works for you.</p>
+  <label class="f" for="psum">The style I want to go for (optional)</label><input type="text" id="psum" value="${esc(p.summary || '')}" placeholder="${p.gender === 'm' ? 'E.g. Relaxed tailoring with a rugged edge' : 'E.g. Elegant and feminine, with velvet and long coats'}">
   <p><button class="btn wide" id="ok">Save</button></p>${isNew ? '' : '<button class="btn ghost wide" data-close>Cancel</button>'}`, el => {
     const sum = () => { const t = ES().order.reduce((a, k) => a + (+$('#e-' + k, el).value || 0), 0); $('#sum', el).textContent = `Sum: ${t} %${t !== 100 ? ' (should be 100)' : ''}`; return t; };
     el.oninput = sum; sum();
     $$('[data-wish]', el).forEach(b => b.onclick = () => b.classList.toggle('on'));
+    $$('[data-pw]', el).forEach(b => b.onclick = () => b.classList.toggle('on'));
     $('#sq', el).onclick = () => { collect(); seasonQuiz(p, isNew); };
-    function collect() { ES().order.forEach(k => p.essences[k] = +$('#e-' + k, el).value || 0); p.season = $('#ps', el).value; p.summary = $('#psum', el).value.trim(); p.wishes = $$('[data-wish].on', el).map(b => b.dataset.wish); if (!isNew) { p.name = $('#pn', el).value.trim() || p.name; p.typedBy = $('#pt', el).value; } }
+    function collect() { ES().order.forEach(k => p.essences[k] = +$('#e-' + k, el).value || 0); p.season = $('#ps', el).value; p.summary = $('#psum', el).value.trim(); p.wishes = $$('[data-wish].on', el).map(b => b.dataset.wish); { const keep = (p.words || []).filter(w => !$$('[data-pw]', el).some(b => b.dataset.pw === w)); p.words = [...keep, ...$$('[data-pw].on', el).map(b => b.dataset.pw)]; } if (!isNew) { p.name = $('#pn', el).value.trim() || p.name; p.typedBy = $('#pt', el).value; p.gender = $('#pg', el).value; } }
     $('#ok', el).onclick = async () => { if (sum() !== 100) { toast('The percentages must add up to 100'); return; } collect(); await saveProfile(p); closeSheet(); go('hjem'); toast('Profile saved'); };
   });
 }
@@ -179,7 +213,7 @@ function essenceQuiz(p, isNew) {
     sheet(`<h2 style="margin-top:0">Your quiz result</h2>${ribbon(p.essences)}<div class="warnbox"><b>Suggestions only, not certain.</b> A quiz cannot see you. The only reliable way to know your essences is to be typed by John Kitchener or another trained essence consultant.</div><p class="mute">Use it as a starting point and adjust the percentages if something feels off. You can also check your features to compare.</p><button class="btn wide" id="nx">On to colour season</button>`, el => {
       $('#nx', el).onclick = () => profileForm(p, isNew);
     });
-  }, training ? 'You are already typed. When you take the quiz, the app uses your typing as the answer key and gets better at typing others.' : 'Answer based on yourself without makeup and in daylight, not on the clothes you usually wear.');
+  }, training ? 'You are already typed. When you take the quiz, the app uses your typing as the answer key and gets better at typing others.' : 'Answer based on yourself in daylight, without makeup and styling, not on the clothes you usually wear.');
 }
 // ---------- features checklist ----------
 const TRAIT_WARN = 'These are suggestions, not a typing. A checklist cannot see your energy and presence, and features can point several ways. The only reliable way to know your essences is to be typed by John Kitchener or another trained essence consultant.';
@@ -218,11 +252,12 @@ function traitsResult(p, isNew) {
   const self = p.typedBy === 'selv' || isNew;
   sheet(`<h2 style="margin-top:0">What your features might point to</h2>
   <div class="warnbox"><b>Suggestions only, not certain.</b> ${esc(TRAIT_WARN)}</div>
-  ${poss.map(([k, v]) => `<div class="card" style="margin:10px 0"><h3 style="margin:0"><span class="dot" style="--c:${essColor(k)}"></span> Possibly ${essName(k)}</h3>
+  ${poss.map(([k, v]) => `<div class="card" style="margin:10px 0"><div class="row between"><h3 style="margin:0"><span class="dot" style="--c:${essColor(k)}"></span> Possibly ${essName(k)}</h3><span class="tag" style="--c:${essColor(k)}">around ${v} %</span></div>
     <p class="mute" style="margin:4px 0">Based on: ${esc(why[k].join('; '))}.</p>
     <details class="why"><summary>What ${essName(k)} means</summary><p>${esc(ES().list[k].core)}</p><p class="mute">${esc(ES().list[k].physical)}</p></details>
     ${st.me ? `<div class="row"><button class="btn small ghost" data-pm="${k}">See ${essName(k)} muses</button></div>` : ''}</div>`).join('')}
-  ${weak.length ? `<p class="mute">A few features also point to ${weak.map(([k]) => essName(k)).join(', ')}. Too few to say anything.</p>` : ''}
+  ${weak.length ? `<p class="mute">A few features also point to ${weak.map(([k, v]) => `${essName(k)} (around ${v} %)`).join(', ')}. Too few to say much.</p>` : ''}
+  <p class="mute" style="font-size:13px">The percentages are a rough estimate from your answers, rounded to 5. A trained consultant may see a quite different blend.</p>
   ${p.typedBy === 'john' || p.typedBy === 'konsulent' ? `<p class="mute">You are already typed by a professional. Your typing stays as it is: ${esc(EN.sorted(p.essences).filter(([, v]) => v > 0).map(([k, v]) => essName(k) + ' ' + v + ' %').join(', '))}.</p><button class="btn wide" data-close>Close</button>` : `
   <h3>How to go on</h3><p>Read about each possible essence, look at its muses and notice what feels like you. Take the essence quiz as well. When the checklist and the quiz agree, you have a better starting point, but still not a typing.</p>
   <p><button class="btn wide" id="tquiz">Take the essence quiz</button></p>
@@ -291,7 +326,7 @@ function itemEditor(item) {
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label><small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
   <label class="f" for="nm">Name</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. pink satin cowl-neck blouse">
-  <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${CATS.map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
+  <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${cats().map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
   <div><label class="f" for="pl">Placement</label><select id="pl">${[['ansigt', 'Near the face'], ['krop', 'Lower down'], ['tilbehør', 'Accessory']].map(([k, t]) => `<option value="${k}"${it.place === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
   <p class="mute" style="margin:14px 0 0">An essence can sit in the whole piece, or only in the cut, the fabric or the pattern. A tailored blazer in velvet is Classic in the cut and Romantic in the fabric.</p>
   <div class="grid2"><div><label class="f" for="es">Cut / shape</label>${essSelect('es', it.essence)}</div><div><label class="f" for="ef">Fabric</label>${essSelect('ef', it.fabricEss)}</div></div>
@@ -339,11 +374,23 @@ function itemEditor(item) {
 
 // ---------- FIND ----------
 V.find = () => {
-  const seg = `<div class="chips"><button class="chip${st.find.tab !== 'jewel' ? ' on' : ''}" data-ft="clothes">Clothes</button><button class="chip${st.find.tab === 'jewel' ? ' on' : ''}" data-ft="jewel">Jewellery</button><button class="chip${st.find.tab === 'words' ? ' on' : ''}" data-ft="words">Style words</button></div>`;
+  const seg = `<div class="chips"><button class="chip${st.find.tab !== 'jewel' ? ' on' : ''}" data-ft="clothes">Clothes</button><button class="chip${st.find.tab === 'jewel' ? ' on' : ''}" data-ft="jewel">Jewellery</button><button class="chip${st.find.tab === 'acc' ? ' on' : ''}" data-ft="acc">Accessories</button><button class="chip${st.find.tab === 'words' ? ' on' : ''}" data-ft="words">Style words</button></div>`;
+  if (st.find.tab === 'acc') return `<h1>Accessories</h1>${seg}${accView()}`;
   if (st.find.tab === 'jewel') return `<h1>Jewellery</h1>${seg}${jewelView()}`;
   if (st.find.tab === 'words') return `<h1>Style words</h1>${seg}${wordsView()}`;
   return seg.replace('<div class="chips">', '<div class="chips" style="margin-bottom:-6px">') + findClothes();
 };
+function accView() {
+  const A = window.ACCESSORIES || {}, secs = (window.ACC_SECTIONS || {})[isMan() ? 'm' : 'w'] || [], cur = secs.find(x => x[0] === st.find.acc) ? st.find.acc : secs[0]?.[0];
+  const f = EN.formula(st.me).filter(x => A[x.k]), se = EN.season(st.me.season);
+  const neu = EN.allColors(se).filter(c => ['neutrals', 'darks'].includes(c.g));
+  let n = 0;
+  return `<p class="mute">Accessories are where the smaller essences in your blend get to show. Each idea gets a neutral from ${esc(se?.name || 'your colour season')}, so it works with most of your wardrobe.</p>
+  <div class="chips" style="flex-wrap:wrap">${secs.map(([k, t]) => `<button class="chip${k === cur ? ' on' : ''}" data-acc="${k}">${esc(t)}</button>`).join('')}</div>
+  ${f.map(x => { const items = A[x.k][cur] || []; if (!items.length) return ''; return `<div class="card"><div class="row between"><h3 style="margin:0"><span class="dot" style="--c:${essColor(x.k)}"></span> ${x.info.name} ${x.p} %</h3><span class="tag" style="--c:${essColor(x.k)}">${esc(EN.dosage(x.p).label)}</span></div>
+    <p class="mute" style="margin:6px 0">${esc(A[x.k].note || '')}</p>
+    ${items.map(q => { const c = neu.length ? neu[(n++ * 5) % neu.length] : null, query = (c ? c.n.toLowerCase() + ' ' : '') + q; return `<details class="acc"><summary><span class="sw" style="--c:${c?.h || '#ccc'}"></span>${esc(query)}</summary><div class="links shop">${EN.shopLinks(query).map(([nm, u]) => `<a href="${u}" target="_blank" rel="noopener">${nm}</a>`).join('')}</div></details>`; }).join('')}</div>`; }).join('')}`;
+}
 function jewelRole(p) { return p >= 35 ? 'Your everyday base' : p >= 20 ? 'One statement piece' : p >= 10 ? 'One piece in the outfit' : 'A tiny touch'; }
 function jewelView() {
   const J = window.JEWELLERY || {}, f = EN.formula(st.me).filter(x => J[x.k]), se = EN.season(st.me.season), g = EN.gemsFor(st.me), av = EN.avoids(st.me).filter(x => J[x.k]);
@@ -361,7 +408,7 @@ function jewelView() {
 }
 function wordsView() {
   const chosen = (st.me.words || []).map(w => (window.STYLE_WORDS || []).find(x => x.w === w)).filter(Boolean);
-  const groups = [['fabric', 'Fabrics'], ['cut', 'Cuts and shapes'], ['pattern', 'Patterns'], ['detail', 'Details'], ['mood', 'Moods']];
+  const groups = [['piece', 'Pieces'], ['fabric', 'Fabrics'], ['cut', 'Cuts and shapes'], ['pattern', 'Patterns'], ['detail', 'Details'], ['mood', 'Moods']];
   const res = chosen.map(w => EN.translateWord(w, st.me));
   const lab = { fits: ['good', 'Fits your blend'], partly: ['warn', 'Partly yours'], not: ['bad', 'Not your essence, here is your version'] };
   return `<p class="mute">Write or pick the words for the style you love. The app shows which essences they point to and translates each one into a version that works with your own blend. You do not have to give up what you love.</p>
@@ -389,7 +436,7 @@ function findClothes() {
   <details class="why"><summary>My shops</summary><p class="mute">Choose by budget, or pick exact shops. Picked shops win over budget.</p><div class="chips">${[['l', 'Low budget'], ['m', 'Medium'], ['h', 'High']].map(([k, t]) => `<button class="chip${myBudget().includes(k) ? ' on' : ''}" data-bud="${k}">${t}</button>`).join('')}</div><div class="chips" style="flex-wrap:wrap">${EN.shopLinks('', true).map(([n]) => `<button class="chip${myShops().includes(n) ? ' on' : ''}" data-shop="${esc(n)}">${esc(n)}</button>`).join('')}</div></details>
   <div class="card"><label class="f" for="q" style="margin-top:0">Search for anything</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><p class="mute" style="margin:6px 0 0;font-size:13px">Write what you are looking for, and the shop links appear below.</p><div class="links shop" id="ql"></div></div>
   <h2>Ideas for you</h2>
-  <div class="chips">${['', ...CATS].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
+  <div class="chips">${['', ...cats()].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
   <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span><p class="mute" style="margin:6px 0 0;font-size:13px">${esc(sugWhy(s))}</p>
   <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wish="${i}">+ Wishlist</a></div></div></div>`).join('') : '<p class="empty">No suggestions for that combination. Try another type.</p>'}</div>
@@ -407,7 +454,8 @@ V.findMount = v => {
     $('#wadd', v).onclick = () => { const found = EN.findWords($('#wt', v).value); if (!found.length) { toast('No known style words found. Try picking some below.'); return; } toast(`Found: ${found.map(f => f.w).join(', ')}`); save([...(st.me.words || []), ...found.map(f => f.w)]); };
     return;
   }
-  if (st.find.tab === 'jewel') return;
+  $$('[data-acc]', v).forEach(b => b.onclick = () => { st.find.acc = b.dataset.acc; render(); });
+  if (st.find.tab === 'jewel' || st.find.tab === 'acc') return;
   $$('[data-bud]', v).forEach(b => b.onclick = () => { const s = new Set(myBudget()); s.has(b.dataset.bud) ? s.delete(b.dataset.bud) : s.add(b.dataset.bud); localStorage.setItem('stil.budget', JSON.stringify([...s])); const y = scrollY; render(); scrollTo(0, y); const d = $('details.why', $('#view')); if (d) d.open = true; });
   $$('[data-shop]', v).forEach(b => b.onclick = () => { const s = new Set(myShops()); s.has(b.dataset.shop) ? s.delete(b.dataset.shop) : s.add(b.dataset.shop); localStorage.setItem('stil.shops', JSON.stringify([...s])); const y = scrollY; render(); scrollTo(0, y); const d = $('details.why', $('#view')); if (d) d.open = true; });
   const list = EN.suggestions(st.me, { cat: st.find.cat, ess: st.find.ess, n: 14 });
@@ -459,7 +507,7 @@ function outfitEditor(o) {
   const pool = owned(), sel = new Set(cur.items);
   sheet(`<h2 style="margin-top:0">${o ? 'Edit outfit' : 'New outfit'}</h2>
   <label class="f" for="on">Name</label><input type="text" id="on" value="${esc(cur.name)}" placeholder="E.g. Friday dinner">
-  ${pool.length ? CATS.filter(c => pool.some(i => i.cat === c)).map(c => `<h3 style="margin:14px 0 4px">${catLabel(c)}</h3><div class="rack">${pool.filter(i => i.cat === c).map(i => `<button class="pk${sel.has(i.id) ? ' on' : ''}" data-pk="${i.id}" style="--c:${esc(i.hex || '#ddd')}" ${i.photo ? `data-blob="${esc(i.photo)}"` : ''} aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>`).join('')
+  ${pool.length ? cats().filter(c => pool.some(i => i.cat === c)).map(c => `<h3 style="margin:14px 0 4px">${catLabel(c)}</h3><div class="rack">${pool.filter(i => i.cat === c).map(i => `<button class="pk${sel.has(i.id) ? ' on' : ''}" data-pk="${i.id}" style="--c:${esc(i.hex || '#ddd')}" ${i.photo ? `data-blob="${esc(i.photo)}"` : ''} aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>`).join('')
     : '<p class="empty">No pieces yet. Add your own clothes under Pieces first.</p>'}
   <div class="card" id="oan"></div>
   <p><button class="btn wide" id="ok">Save outfit</button></p><button class="btn ghost wide" data-close>Cancel</button>`, el => {
@@ -512,9 +560,9 @@ V.muser = () => {
   if (!byWish && !m.saved && !m.ess) list = list.filter(o => !EN.museParts(o.x, st.me).notYou.length);
   if (byWish) list = list.filter(o => EN.museWishParts(o.x, st.me).hits.length);
   const total = list.length;
-  return `<h1>Style muses</h1><p class="mute">Women from film and real life, sorted by how well their style matches your essences and colours. Borrow the cut, not necessarily the colour.</p>
+  return `<h1>Style muses</h1><p class="mute">${isMan() ? 'Men' : 'Women'} from film and real life, sorted by how well their style matches your essences and colours. Borrow the cut, not necessarily the colour.</p>
   <div class="chips"><button class="chip${!byWish ? ' on' : ''}" data-mode="ess">By my essences</button><button class="chip${byWish ? ' on' : ''}" data-mode="wish">By the style I want</button></div>
-  ${byWish ? `<div class="chips" style="flex-wrap:wrap">${(window.STYLE_WISHES || []).map(w => `<button class="chip${wishes.includes(w.id) ? ' on' : ''}" data-sw="${w.id}">${esc(w.name)}</button>`).join('')}</div>${wishes.length ? '' : '<p class="mute">Pick one or more styles you love. Muses are then matched on the look, whatever their essences.</p>'}` : ''}
+  ${byWish ? `<div class="chips" style="flex-wrap:wrap">${(window.STYLE_WISHES || []).map(w => `<button class="chip${wishes.includes(w.id) ? ' on' : ''}" data-sw="${w.id}" title="${esc(w.d || '')}">${esc(w.name)}</button>`).join('')}</div>${wishes.length ? '' : '<p class="mute">Pick one or more styles you love. Muses are then matched on the look, whatever their essences.</p>'}` : ''}
   <div class="chips">${[['', 'All'], ['film', 'Film'], ['virkelighed', 'Real life']].map(([k, t]) => `<button class="chip${m.kind === k && !m.saved ? ' on' : ''}" data-kind="${k}">${t}</button>`).join('')}<button class="chip${m.saved ? ' on' : ''}" id="sv">My saved ${st.saved.length}</button></div>
   <div class="chips">${[['', 'All essences'], ...ES().order.map(k => [k, essName(k)])].map(([k, t]) => `<button class="chip${m.ess === k ? ' on' : ''}" data-me="${k}">${t}</button>`).join('')}</div>
   ${m.ess ? `<h2 style="margin-top:.4em">Strongest ${essName(m.ess)} muses</h2><p class="mute">${esc(ES().list[m.ess].core)} Sorted by how much ${essName(m.ess)} their style holds.</p>` : `<p class="mute">Showing your ${Math.min(m.n, total)} best matches of ${total}.</p>`}
@@ -545,8 +593,9 @@ const museIO = 'IntersectionObserver' in window ? new IntersectionObserver(es =>
 function museTitle(x) { if (x.kind !== 'film') return x.name; const a = x.source.split(' - ').pop(); return a && a !== x.source ? `${a} as ${x.name}` : x.name; }
 function andList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 function matchExplain(x) {
+  const P_ = pro(x);
   const P = st.me.essences || {}, H = x.essences || {};
-  if (st.mus.mode === 'wish') { const w = EN.museWishParts(x, st.me); return `<div class="why"><p class="whyh">Why ${w.total} % match?</p><p>${w.hits.length ? `Her look is <b>${esc(w.hits.join(' and '))}</b>, which you said you love.` : 'Her look is only loosely related to the styles you picked.'} ${esc(w.colText)}</p><p class="mute">Look ${w.style} % counts for three quarters, colours ${w.col} % for one quarter. Essences are ignored here.</p></div>`; }
+  if (st.mus.mode === 'wish') { const w = EN.museWishParts(x, st.me); return `<div class="why"><p class="whyh">Why ${w.total} % match?</p><p>${w.hits.length ? `${P_.Her} look is <b>${esc(w.hits.join(' and '))}</b>, which you said you love.` : P_.Her + ' look is only loosely related to the styles you picked.'} ${esc(w.colText)}</p><p class="mute">Look ${w.style} % counts for three quarters, colours ${w.col} % for one quarter. Essences are ignored here.</p></div>`; }
   const m = EN.museParts(x, st.me);
   const keys = ES().order.filter(k => (+P[k] || 0) || (+H[k] || 0));
   const share = keys.filter(k => (+P[k] || 0) >= 10 && (+H[k] || 0) >= 10 && Math.abs(P[k] - H[k]) < 15).map(essName);
@@ -554,7 +603,7 @@ function matchExplain(x) {
   const less = keys.filter(k => (+P[k] || 0) - (+H[k] || 0) >= 15).map(k => `less ${essName(k)} (${+H[k] || 0} % vs your ${P[k]} %)`);
   const diff = [...more, ...less];
   return `<div class="why"><p class="whyh">Why ${m.total} % match?</p>
-  <p>${share.length ? `She shares your <b>${andList(share)}</b>.` : 'Her blend is quite different from yours.'} ${diff.length ? `She has ${andList(diff)}.` : 'Her percentages are close to yours.'}</p>
+  <p>${share.length ? `${P_.She} shares your <b>${andList(share)}</b>.` : P_.Her + ' blend is quite different from yours.'} ${diff.length ? `${P_.She} has ${andList(diff)}.` : P_.Her + ' percentages are close to yours.'}</p>
   <p>${esc(m.colText)}</p>
   ${m.notYou.length ? `<p>Minus ${m.pen}: a lot of ${m.notYou.map(essName).join(' and ')}, which is not in your blend.</p>` : ''}
   <details><summary class="mute">How the number is worked out</summary><p class="mute">Essence likeness ${m.style} % counts for three quarters, colours ${m.col} % for one quarter${m.pen ? `, minus ${m.pen}` : ''}. 100 % would be exactly your percentages and your colour season.</p></details></div>`;
@@ -563,7 +612,7 @@ function museCard(x, s, saved) {
   const top = EN.sorted(x.essences).filter(([, p]) => p > 0).slice(0, 3);
   const note = st.saved.find(o => o.museId === x.id)?.note || '';
   const who = wikiTitle(x);
-  return `<div class="card muse"><figure class="mimg" data-wiki="${esc(who)}" data-id="${esc(x.id)}"><span class="ph0" style="background:linear-gradient(160deg,${esc((x.colors || ['#ddd'])[0])},${esc((x.colors || ['#ddd', '#bbb'])[1] || '#bbb')})"></span><figcaption></figcaption></figure><div><h3 style="margin:0">${esc(museTitle(x))}</h3><small>${esc(x.kind === 'film' ? x.source.split(' - ')[0] : x.source)}${x.era && x.kind !== 'film' ? ' · ' + esc(x.era) : ''}</small><br><a class="btn small style-btn" href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(x.name + ' ' + (x.kind === 'film' ? x.source.split(' - ')[0] + ' outfit' : 'style'))}" target="_blank" rel="noopener">See her style</a></div><div class="score" title="Match">${s}<small>% match</small></div>
+  return `<div class="card muse"><figure class="mimg" data-wiki="${esc(who)}" data-id="${esc(x.id)}"><span class="ph0" style="background:linear-gradient(160deg,${esc((x.colors || ['#ddd'])[0])},${esc((x.colors || ['#ddd', '#bbb'])[1] || '#bbb')})"></span><figcaption></figcaption></figure><div><h3 style="margin:0">${esc(museTitle(x))}</h3><small>${esc(x.kind === 'film' ? x.source.split(' - ')[0] : x.source)}${x.era && x.kind !== 'film' ? ' · ' + esc(x.era) : ''}</small><br><a class="btn small style-btn" href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(x.name + ' ' + (x.kind === 'film' ? x.source.split(' - ')[0] + ' outfit' : 'style'))}" target="_blank" rel="noopener">See ${pro(x).her} style</a></div><div class="score" title="Match">${s}<small>% match</small></div>
   <div style="grid-column:1/-1"><div class="row" style="gap:6px;margin:4px 0 8px">${(x.colors || []).map(c => `<span class="dot" style="--c:${esc(c)}"></span>`).join('')} ${top.map(([k, p]) => `<span class="tag" style="--c:${essColor(k)}">${essName(k)} ${p}</span>`).join(' ')}</div>
   ${matchExplain(x)}
   <p><b>Borrow:</b> ${esc(x.borrow)}</p>${x.scenes ? `<p class="mute">${esc(x.scenes)}</p>` : ''}

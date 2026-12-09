@@ -129,7 +129,8 @@
   ];
   const ls = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (_) { return []; } };
   function shopLinks(q, all) {
-    const e = encodeURIComponent(q), mine = ls('stil.shops'), bud = ls('stil.budget');
+    const men = document.documentElement.dataset.g === 'm' && q && !/\bmen'?s?\b/i.test(q);
+    const e = encodeURIComponent(men ? "men's " + q : q), mine = ls('stil.shops'), bud = ls('stil.budget');
     let list = SHOPS;
     if (!all && mine.length) list = list.filter(s => mine.includes(s[0]));
     else if (!all && bud.length) list = list.filter(s => bud.some(b => s[1].includes(b)));
@@ -141,11 +142,11 @@
   function museParts(m, profile) {
     let diff = 0; for (const k of E().order) diff += Math.abs((+m.essences?.[k] || 0) - (+profile.essences?.[k] || 0));
     const style = Math.round((1 - diff / 200) * 100);
-    const se = season(profile.season); let col = 0, colText = 'Her colours are from a different season than yours.';
+    const se = season(profile.season); const Hr = m.gender === 'm' ? 'His' : 'Her'; let col = 0, colText = `${Hr} colours are from a different season than yours.`;
     if (se && m.seasons?.length) {
-      if (m.seasons.includes(se.id)) { col = 100; colText = `Her colours are from your season, ${se.name}.`; }
-      else if (m.seasons.some(s => (se.neighbours || []).includes(s))) { col = 60; colText = `Her colours are from a neighbouring season of ${se.name}.`; }
-      else if (m.seasons.some(s => season(s)?.family === se.family)) { col = 35; colText = `Her colours are from the same family as ${se.name}.`; }
+      if (m.seasons.includes(se.id)) { col = 100; colText = `${Hr} colours are from your season, ${se.name}.`; }
+      else if (m.seasons.some(s => (se.neighbours || []).includes(s))) { col = 60; colText = `${Hr} colours are from a neighbouring season of ${se.name}.`; }
+      else if (m.seasons.some(s => season(s)?.family === se.family)) { col = 35; colText = `${Hr} colours are from the same family as ${se.name}.`; }
     }
     const notYou = E().order.filter(k => !(+profile.essences?.[k]) && (+m.essences?.[k] || 0) >= 25);
     const pen = notYou.length * 15;
@@ -213,9 +214,10 @@
   // Match on the look a user wants (style wishes), independent of essence percentages.
   function museWishParts(m, profile) {
     const W = (window.STYLE_WISHES || []).filter(w => (profile.wishes || []).includes(w.id));
+    W.push(...(window.STYLE_WORDS || []).filter(w => (profile.words || []).includes(w.w) && (w.k === 'piece' || w.k === 'fabric')).map(w => ({ id: 'w:' + w.w, name: w.w, kw: [w.w, ...w.da] })));
     const text = [m.name, m.source, m.era, m.borrow, m.scenes, ...(m.pieces || [])].join(' ').toLowerCase();
     const hits = W.map(w => ({ w, n: w.kw.filter(k => text.includes(k)).length })).filter(h => h.n);
-    const style = W.length ? Math.round(W.reduce((a, w) => a + Math.min(1, (hits.find(h => h.w === w)?.n || 0) / 2), 0) / W.length * 100) : 0;
+    const style = W.length ? Math.round(W.reduce((a, w) => a + Math.min(1, (hits.find(h => h.w === w)?.n || 0) / (w.id.startsWith('w:') ? 1 : 2)), 0) / W.length * 100) : 0;
     const c = museParts(m, profile);
     return { total: Math.round(style * 0.75 + c.col * 0.25), style, col: c.col, colText: c.colText, hits: hits.sort((a, b) => b.n - a.n).map(h => h.w.name) };
   }

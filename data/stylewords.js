@@ -1,6 +1,28 @@
 // Style words: what a word about clothes points to in essence terms.
 // k = kind (fabric, cut, pattern, detail, mood), e = essence weights, da = Danish synonyms.
 window.STYLE_WORDS = [
+  // pieces
+  { w: 'coat', da: ['frakke', 'kåbe', 'kåber', 'overcoat'], k: 'piece', e: { classic: 2, dramatic: 1 } },
+  { w: 'trench coat', da: ['trenchcoat', 'trench'], k: 'piece', e: { classic: 3 } },
+  { w: 'blazer', da: ['blazere'], k: 'piece', e: { classic: 3 } },
+  { w: 'suit', da: ['jakkesæt', 'dragt'], k: 'piece', e: { classic: 2, dramatic: 1 } },
+  { w: 'cardigan', da: ['cardigans', 'strikjakke'], k: 'piece', e: { classic: 1, natural: 1, youthful: 1 } },
+  { w: 'knitwear', da: ['strik', 'striktrøje', 'sweater'], k: 'piece', e: { natural: 2, classic: 1 } },
+  { w: 'blouse', da: ['bluse'], k: 'piece', e: { romantic: 1, classic: 2 } },
+  { w: 'shirt', da: ['skjorte'], k: 'piece', e: { classic: 2, natural: 1 } },
+  { w: 'wrap dress', da: ['omslagskjole'], k: 'piece', e: { romantic: 3 } },
+  { w: 'slip dress', da: ['slipkjole', 'underkjole'], k: 'piece', e: { romantic: 2, angelic: 1 } },
+  { w: 'shirt dress', da: ['skjortekjole'], k: 'piece', e: { classic: 2, natural: 1 } },
+  { w: 'gown', da: ['gallakjole', 'aftenkjole'], k: 'piece', e: { romantic: 2, dramatic: 1 } },
+  { w: 'jumpsuit', da: ['buksedragt'], k: 'piece', e: { dramatic: 2, natural: 1 } },
+  { w: 'jeans', da: [], k: 'piece', e: { natural: 3 } },
+  { w: 'trousers', da: ['bukser', 'habitbukser'], k: 'piece', e: { classic: 2, natural: 1 } },
+  { w: 'pleated skirt', da: ['plisseret nederdel', 'plisse'], k: 'piece', e: { classic: 2, youthful: 1 } },
+  { w: 'leather jacket', da: ['læderjakke', 'skindjakke'], k: 'piece', e: { dramatic: 2, natural: 1 } },
+  { w: 'kaftan', da: ['tunika'], k: 'piece', e: { natural: 1, angelic: 1, romantic: 1 } },
+  { w: 'boots', da: ['støvler'], k: 'piece', e: { natural: 2, dramatic: 1 } },
+  { w: 'heels', da: ['høje hæle', 'stiletter'], k: 'piece', e: { romantic: 2, dramatic: 1 } },
+  { w: 'loafers', da: [], k: 'piece', e: { classic: 3 } },
   // fabrics
   { w: 'velvet', da: ['fløjl'], k: 'fabric', e: { romantic: 3, dramatic: 1 } },
   { w: 'silk', da: ['silke'], k: 'fabric', e: { romantic: 2, classic: 2 } },
