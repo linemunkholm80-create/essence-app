@@ -67,14 +67,18 @@ async function saveProfile(p) { await DB.put('profiles', p); localStorage.setIte
 // ---------- router ----------
 const V = {};
 function go(v) { if (location.hash !== '#' + v) location.hash = v; else render(); }
+let lastView = '';
 function render() {
   let v = location.hash.slice(1) || 'hjem';
+  const keep = v === lastView ? window.scrollY : 0; lastView = v;
   if (!st.me && v !== 'start') v = 'start';
   document.body.classList.toggle('onboard', v === 'start');
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   const view = $('#view');
+  // same view re-rendered: hold the old height until images have loaded, so the page does not jump to the top
+  if (keep) { view.style.minHeight = view.offsetHeight + 'px'; setTimeout(() => { view.style.minHeight = ''; }, 600); }
   view.innerHTML = (V[v] || V.hjem)();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keep);
   hydrate(view);
   (V[v + 'Mount'] || (() => {}))(view);
 }
@@ -702,7 +706,7 @@ V.dukke = () => {
   <div class="row" style="margin-top:10px"><button class="btn small ghost" id="lf">Flip</button><button class="btn small ghost" id="lu">Forward</button><button class="btn small ghost" id="ld">Backward</button><button class="btn small ghost" id="lx">Remove</button></div></div>` : ''}
   <h3>Ready for AI-me</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div><details class="why"><summary>Fine-tune a cut-out</summary><div class="rack">${ready.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Fine-tune ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div></details>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
   ${raw.length ? `<h3>Cut out from your wardrobe</h3><div class="rack">${raw.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Cut out ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">Add clothes with a photo in your Wardrobe to try them on.</p>'}
-  <div class="row" style="margin-top:12px"><button class="btn small" id="save" ${st.doll.layers.length ? '' : 'disabled'}>Save look</button><button class="btn small ghost" id="clr" ${st.doll.layers.length ? '' : 'disabled'}>Clear</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn small" id="save" ${st.doll.layers.length ? '' : 'disabled'}>Save look</button><button class="btn small ghost" id="clr">Clear clothes</button><label class="btn small ghost">Change photo<input type="file" accept="image/*" id="bodyIn2" hidden></label></div>
   ${st.looks.filter(l => !l.kind).length ? `<h2>My looks</h2>${st.looks.filter(l => !l.kind).map(l => `<div class="card row between"><span><b>${esc(l.name)}</b><br><small>${l.layers.length} pieces</small></span><span class="row"><button class="btn small ghost" data-look="${l.id}">Show</button><button class="btn small ghost" data-dlook="${l.id}">Delete</button></span></div>`).join('')}` : ''}`;
 };
 const layerStyle = l => `left:${l.x * 100}%;top:${l.y * 100}%;width:${l.w * 100}%;z-index:${l.z};transform:translate(-50%,-50%) rotate(${l.r}deg) scaleX(${l.flip ? -1 : 1})`;
@@ -725,7 +729,8 @@ V.dukkeMount = v => {
   const ptr = new Map(); let start = null;
   stage.addEventListener('pointerdown', e => {
     const t = e.target.closest('.layer');
-    if (!t) { if (!ptr.size && D.sel) { D.sel = null; render(); } return; }
+    if (!t && ptr.size && start) { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = snap(); return; }
+    if (!t) { if (D.sel) { D.sel = null; $$('.layer', stage).forEach(x => x.classList.remove('sel')); const c = $('#lw', v)?.closest('.card'); if (c) c.remove(); } return; }
     if (D.sel !== t.dataset.l) { D.sel = t.dataset.l; $$('.layer', stage).forEach(x => x.classList.toggle('sel', x === t)); }
     stage.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = snap();
   });
@@ -746,7 +751,8 @@ V.dukkeMount = v => {
   const sv = $('#save', v); sv.onclick = () => sheet(`<h2 style="margin-top:0">Save look</h2><label class="f" for="ln">Name</label><input type="text" id="ln" placeholder="E.g. Christmas party"><p><button class="btn wide" id="ok">Save</button></p><button class="btn ghost wide" data-close>Cancel</button>`, el => {
     $('#ok', el).onclick = async () => { await DB.put('looks', { id: DB.uid(), pid: st.me.id, name: $('#ln', el).value.trim() || 'Look', layers: D.layers.map(l => ({ ...l })), created: Date.now() }); await loadMine(); closeSheet(); render(); toast('Look saved'); };
   });
-  $('#clr', v).onclick = () => { D.layers = []; D.sel = null; render(); };
+  $('#clr', v).onclick = () => { if (!D.layers.length) { toast('No clothes on the photo yet'); return; } D.layers = []; D.sel = null; render(); toast('Clothes cleared'); };
+  $('#bodyIn2', v).onchange = async e => { const f = e.target.files[0]; if (!f) return; st.me.body = await DB.putBlob(await shrink(f, 1400)); await saveProfile(st.me); render(); toast('Photo changed'); };
   $$('[data-look]', v).forEach(b => b.onclick = () => { const l = st.looks.find(x => x.id === b.dataset.look); D.layers = l.layers.filter(x => st.items.some(i => i.id === x.item && i.cutout)).map(x => ({ ...x })); D.sel = null; render(); });
   $$('[data-dlook]', v).forEach(b => b.onclick = async () => { await DB.del('looks', b.dataset.dlook); await loadMine(); render(); });
 };
