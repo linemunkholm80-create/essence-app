@@ -110,3 +110,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .hero{padding:6px 0 4px}
 .hero h1{margin-bottom:4px}
 details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details.av{border-top:1px solid var(--line);padding:4px 0}
+details.av:first-of-type{border-top:0}
+details.av p{font-size:14px;margin:4px 0}
+.card h3{margin-top:0}

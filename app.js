@@ -73,13 +73,29 @@ V.hjem = () => {
   <h2>Your formula</h2>
   <div class="card">${f.map(x => `<div class="dose" style="--c:${essColor(x.k)}"><b class="pct">${x.p}</b><div><b>${x.info.name} · ${x.dose.label}</b><br><small>${esc(x.dose.text)}</small><br><small>${esc(x.info.fabrics)}</small></div></div>`).join('')}</div>
   <p class="mute">Can you point to your biggest essences in the outfit, and is the rest calm? The percentages are a guide, not a rule.</p>
-  ${av.length ? `<h2>Avoid</h2><div class="card">${av.map(x => `<p><b>${x.info.name}:</b> ${esc(x.info.avoidIf0)}</p>`).join('')}</div>` : ''}
+  ${avoidGuide(p, se, av, f)}
   <h2>Your colours</h2>
   ${se ? `<div class="card"><p>${esc(se.intro)}</p>${paletteStrip(se)}<p style="margin-top:10px"><button class="btn small ghost" id="farver">Open colour chart</button></p>
   <p><b>Metal:</b> ${esc((se.metals?.best || []).join(', '))}${se.metals?.ok?.length ? ', also ' + esc(se.metals.ok.join(', ')) : ''}</p>
   <p><b>Prints:</b> ${esc(se.prints || '')}</p><p><b>Black and white:</b> ${esc(se.black || '')}</p></div>` : '<p class="mute">Choose a colour season in your profile.</p>'}
   ${blendTension(p, se)}`;
 };
+function avoidGuide(p, se, av, f) {
+  const A = window.ESSENCE_AVOID || {}, rows = [['shapes', 'Shapes'], ['fabrics', 'Fabrics'], ['prints', 'Prints'], ['accessories', 'Accessories']];
+  const none = av.filter(x => A[x.k]).map(x => `<details class="av"><summary><span class="dot" style="--c:${essColor(x.k)}"></span>&nbsp;${x.info.name} <small>&nbsp;not in your blend</small></summary>
+    ${rows.map(([k, t]) => `<p><b>${t}:</b> ${esc(A[x.k].none[k])}</p>`).join('')}
+    <p class="mute">Typical pieces to pass on:</p><div class="links">${A[x.k].none.examples.map(e => `<span class="tag" style="--c:var(--bad)">${esc(e)}</span>`).join('')}</div></details>`).join('');
+  const low = f.filter(x => x.p < 20 && A[x.k]).map(x => `<p><b>${x.info.name} ${x.p} %:</b> ${esc(A[x.k].overdo)}</p>`).join('');
+  const high = f.filter(x => x.p >= 50).map(x => `<p><b>${x.info.name} ${x.p} %:</b> You can wear it head to toe, but balance it with accessories from your other essences so it does not tip into a caricature.</p>`).join('');
+  const sw = c => `<div class="sug"><span class="sw" style="--c:${esc(c.h)}"></span><div><b>${esc(c.n)}</b><br><small>${esc(c.why || '')}</small></div></div>`;
+  return `<h2>What to avoid</h2>
+  ${none ? `<div class="card"><h3>Essences that are not you</h3><p class="mute">Tap one to see what to steer clear of.</p>${none}</div>` : ''}
+  ${low || high ? `<div class="card"><h3>Easy to overdo</h3>${low}${high}</div>` : ''}
+  ${se ? `<div class="card"><h3>Colours near your face</h3><p class="mute">Fine lower down on the body (trousers, shoes, bags), but not at the neckline.</p>${(se.avoid || []).map(sw).join('')}
+    ${se.metals?.avoid?.length ? `<p style="margin-top:10px"><b>Metals:</b> avoid ${esc(se.metals.avoid.join(', '))}.</p>` : ''}
+    ${se.makeup?.avoid ? `<p><b>Make-up:</b> ${esc(se.makeup.avoid)}</p>` : ''}</div>` : ''}
+  <div class="card"><h3>Always</h3>${(window.GENERAL_AVOID || []).map(t => `<div class="vl bad">${esc(t)}</div>`).join('')}</div>`;
+}
 V.hjemMount = v => { $('#vurder', v).onclick = () => itemEditor(); const f = $('#farver', v); if (f) f.onclick = () => colorChart(EN.season(st.me.season)); };
 function blendTension(p, se) {
   if (!se) return '';

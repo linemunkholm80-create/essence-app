@@ -239,3 +239,86 @@ window.SEASON_QUIZ = [
   { q: 'And in white versus cream?', a: [
     { t: 'Pure white is best', d: { temp: -0.6, chroma: 0.4 } }, { t: 'Cream is best', d: { temp: 0.6 } }, { t: 'Not sure', d: {} } ] }
 ];
+
+// What to avoid. `none` applies when the essence is 0 % of your blend,
+// `overdo` when it is a small part (under 20 %) and easy to overuse.
+window.ESSENCE_AVOID = {
+  dramatic: {
+    none: {
+      shapes: 'Exaggerated, oversized or very long lines, strong shoulder pads, sharp asymmetric cuts, capes.',
+      fabrics: 'High shine, patent, metallic lamé, stiff unusual fabrics that hold a sculptural shape.',
+      prints: 'Big abstract or graphic prints, bold colour blocking, animal print in large scale.',
+      accessories: 'Oversized cuffs, statement necklaces, huge earrings, very large structured bags.',
+      examples: ['oversized blazer with sharp shoulders', 'metallic maxi skirt', 'colour block dress', 'chunky sculptural cuff']
+    },
+    overdo: 'Keep the drama to one piece. A strong shoulder AND shine AND big jewellery at once tips into costume.'
+  },
+  romantic: {
+    none: {
+      shapes: 'Heavy draping, deep wrap fronts, body-hugging ruching, cascading ruffles.',
+      fabrics: 'Lots of velvet, satin, fur or lace together, very sensual or clingy fabrics.',
+      prints: 'Large lush roses and full-blown florals.',
+      accessories: 'Rounded glowing jewellery in quantity, ornate pearls, dark suede and velvet shoes.',
+      examples: ['ruched velvet bodycon dress', 'lace and satin set', 'large rose print wrap dress']
+    },
+    overdo: 'One romantic piece is enough. Velvet top plus satin skirt plus lace detail becomes a costume.'
+  },
+  classic: {
+    none: {
+      shapes: 'Strict symmetry, matching suits, buttoned-up and tucked-in from head to toe.',
+      fabrics: 'Very smooth, pressed, conservative fabrics as the whole look.',
+      prints: 'Houndstooth, pinstripe, traditional check as the main statement.',
+      accessories: 'Matching sets of pearls, ladylike handbags, everything coordinated.',
+      examples: ['matching skirt suit', 'twinset with pearls', 'pinstripe trouser suit']
+    },
+    overdo: 'Fully tailored and matching from top to toe looks stiff and older. Break it with one piece from another essence.'
+  },
+  natural: {
+    none: {
+      shapes: 'Loose, slouchy, boxy and unstructured shapes, cargo and utility details.',
+      fabrics: 'Coarse, crinkled and rustic fabrics, heavy knits, washed denim, fleece.',
+      prints: 'Leaf, animal and outdoorsy prints, tie-dye, rustic plaid.',
+      accessories: 'Wooden or stone jewellery, sporty bags, hiking shoes, trainers as the focus.',
+      examples: ['oversized fleece', 'cargo trousers', 'chunky wooden necklace', 'crinkled linen set']
+    },
+    overdo: 'Keep it to the accessory: a matte leather bag or a woven scarf, not loose shapes in the clothes themselves.'
+  },
+  hs: {
+    none: {
+      shapes: 'Very short lengths, cropped and boxy, quirky asymmetry, mini anything.',
+      fabrics: 'Crisp playful fabrics in novelty finishes.',
+      prints: 'Small repeating novelty prints, polka dots, graphic tees, cartoon motifs.',
+      accessories: 'Joke or novelty jewellery, clashing bright accessories, eclectic mixing.',
+      examples: ['novelty print shirt', 'graphic slogan tee', 'clashing colour mix', 'mini skirt with patterned tights']
+    },
+    overdo: 'A nuance only: one off-beat brooch or a flash of unexpected colour. More than that turns quirky.'
+  },
+  youthful: {
+    none: {
+      shapes: 'Small, rounded, sweet shapes: puff sleeves with lots of detail, peter pan collars, babydoll.',
+      fabrics: 'Light, fine, delicate fabrics with tiny textures.',
+      prints: 'Small ditsy florals, tiny hearts, gingham, small rounded patterns.',
+      accessories: 'Bows, tiny dainty jewellery, small round bags, cute hair clips.',
+      examples: ['ditsy floral dress', 'peter pan collar blouse', 'bow hair clip', 'tiny pendant necklace']
+    },
+    overdo: 'Keep cute details to one small touch. Several sweet details at once make the look girlish.'
+  },
+  angelic: {
+    none: {
+      shapes: 'Long floating, cascading shapes that seem from another era.',
+      fabrics: 'Sheer, gauzy, fragile-looking fabrics: chiffon, tulle, organza, fine transparent layers.',
+      prints: 'Wispy, ambiguous, organic prints, watercolour washes.',
+      accessories: 'Fine mystical jewellery, very delicate chains, celestial motifs.',
+      examples: ['sheer chiffon blouse', 'long tulle skirt', 'floaty maxi dress', 'fine celestial necklace']
+    },
+    overdo: 'A single sheer or floating element is plenty. Layering several reads as costume.'
+  }
+};
+
+// General rules that apply to everyone.
+window.GENERAL_AVOID = [
+  'Three or more decorative details on one garment (ruffles, bows, buttons, embroidery) is too much. Keep to one or two.',
+  'Do not let one essence take over the whole outfit unless it is 50 % or more of your blend.',
+  'If you cannot point to your main essences in the outfit, or the rest is not calm, simplify.',
+  'Your colour season decides the colours near your face. Your essences decide shape, fabric and pattern. Do not let an essence pull you into colours outside your season near the face.'
+];
