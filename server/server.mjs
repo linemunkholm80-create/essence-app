@@ -146,7 +146,7 @@ async function analyze(req, res) {
     if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not describe this photo."}'); return; }
     const text = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
     const out = JSON.parse(text);
-    console.log('analyze: ok', out.name, JSON.stringify(out.mix), 'tokens', r.usage.input_tokens, r.usage.output_tokens);
+    console.log('analyze: ok', out.name, out.colour, out.hex, JSON.stringify(out.mix), 'tokens', r.usage.input_tokens, r.usage.output_tokens);
     res.writeHead(200).end(JSON.stringify(out));
   } catch (err) {
     let msg = 'Something went wrong. Please try again.', code = 500;

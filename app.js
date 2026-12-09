@@ -411,16 +411,16 @@ function itemEditor(item, status = 'considering') {
     let hasColor = !!it.hex;
     const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
     if (it.photo) draw(await DB.url(it.cutout || it.photo));
-    const look = async (blob, isNew) => {
+    const look = async (blob, isNew, light) => {
       const help = $('#pickhelp', el), nm = $('#nm', el); help.textContent = 'The app is looking at the photo…';
       try {
         const r = await analyzePhoto(blob, nm.dataset.auto ? '' : nm.value.trim());
         if (!r.found) { help.textContent = 'The app could not see a piece of clothing on the photo.'; return; }
-        if (!nm.value.trim() || nm.dataset.auto || !isNew) { nm.value = r.name; nm.dataset.auto = '1'; }
+        if (!light && (!nm.value.trim() || nm.dataset.auto || !isNew)) { nm.value = r.name; nm.dataset.auto = '1'; }
         const ne = x => x === 'none' ? '' : x;
-        $('#ct', el).value = r.cat; $('#pl', el).value = r.place; $('#es', el).value = ne(r.cut); $('#ef', el).value = ne(r.fabric); $('#ep', el).value = ne(r.pattern); $('#dt', el).value = r.details || 0;
-        ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => touched.add(id));
-        if (/^#[0-9a-f]{6}$/i.test(r.hex)) { $('#hx', el).value = r.hex.toLowerCase(); hasColor = true; }
+        if (!light) { $('#ct', el).value = r.cat; $('#pl', el).value = r.place; $('#es', el).value = ne(r.cut); $('#ef', el).value = ne(r.fabric); $('#ep', el).value = ne(r.pattern); $('#dt', el).value = r.details || 0;
+        ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => touched.add(id)); }
+        if (/^#[0-9a-f]{6}$/i.test(r.hex)) { $('#hx', el).value = r.hex.toLowerCase(); hasColor = true; it.colourName = String(r.colour || '').trim().toLowerCase(); }
         it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
         readout(); upd();
         help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
@@ -434,20 +434,22 @@ function itemEditor(item, status = 'considering') {
       }
     };
     $('#ph', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; photoBlob = await shrink(f, 1400); pendingCut = null; await draw(URL.createObjectURL(photoBlob)); await look(photoBlob, true); };
+    // pieces saved before the app could ask Claude got their colour from the photo's pixels, often wrong (shadows, background): re-read colour and blend once
+    if (item && it.photo && !it.mix) (async () => { const b = await DB.blob(it.photo); await look(b, false, true); if (!it.mix) return; upd(); if (pendingCut) { it.cutout = await DB.putBlob(pendingCut); pendingCut = null; } await DB.put('items', it); await loadMine(); })();
     const rd = $('#rd', el); if (rd) rd.onclick = async () => { rd.disabled = true; const b = await DB.blob(it.photo); photoBlob = photoBlob || null; await look(b, false); if (pendingCut) { it.cutout = await DB.putBlob(pendingCut); pendingCut = null; } rd.disabled = false; };
     $('#nm', el).addEventListener('input', e => { delete e.target.dataset.auto; });
     cv.onclick = e => {
       const r = cv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * cv.width), y = Math.round((e.clientY - r.top) / r.height * cv.height);
       const d = ctx.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data; let R = 0, G = 0, B = 0, n = 0;
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
-      if (!n) return; $('#hx', el).value = EN.rgbHex(R / n, G / n, B / n).toLowerCase(); hasColor = true; upd();
+      if (!n) return; $('#hx', el).value = EN.rgbHex(R / n, G / n, B / n).toLowerCase(); hasColor = true; delete it.colourName; upd();
     };
     const upd = () => {
       it.name = $('#nm', el).value; it.cat = $('#ct', el).value; it.place = $('#pl', el).value; it.essence = $('#es', el).value; it.fabricEss = $('#ef', el).value; it.printEss = $('#ep', el).value;
       it.details = +$('#dt', el).value || 0; it.hex = hasColor ? $('#hx', el).value.toUpperCase() : ''; it.price = $('#pr', el).value; it.status = $('#stt', el).value; it.note = $('#nt', el).value;
       it.manual = [...touched]; it.flags = {}; $$('[data-fl]', el).forEach(c => { if (c.checked) it.flags[c.dataset.fl] = true; });
       const se = EN.season(st.me.season);
-      if (it.hex && se) { const n = EN.nearest(it.hex, EN.allColors(se)); $('#hxn', el).textContent = n.c ? 'Closest: ' + n.c.n.toLowerCase() : ''; }
+      if (it.hex) { const n = se ? EN.nearest(it.hex, EN.allColors(se)) : {}; $('#hxn', el).innerHTML = `<b style="color:var(--ink);font-size:15px">${esc(cap(it.colourName || colourWord(it.hex)))}</b>${n.c && n.d < 12 ? '<br>In your palette' : ''}`; }
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
       $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
     };
@@ -472,8 +474,8 @@ function itemEditor(item, status = 'considering') {
     $('#ct', el).addEventListener('change', () => { if (!touched.has('pl')) { touched.delete('ct'); guess(); touched.add('ct'); } });
     el.addEventListener('input', readout); el.addEventListener('change', readout);
     // read the main colour from the photo automatically (centre of the piece)
-    const autoColour = () => { if (cv.hidden || !cv.width) return; $('#hx', el).value = garmentColour(ctx, cv.width, cv.height); hasColor = true; upd(); readout(); };
-    $('#hx', el).addEventListener('input', () => { hasColor = true; upd(); });
+    const autoColour = () => { if (cv.hidden || !cv.width) return; $('#hx', el).value = garmentColour(ctx, cv.width, cv.height); hasColor = true; delete it.colourName; upd(); readout(); };
+    $('#hx', el).addEventListener('input', () => { hasColor = true; delete it.colourName; upd(); });
     el.addEventListener('input', upd); el.addEventListener('change', upd); upd(); readout();
     $('#sv', el).onclick = async () => {
       upd(); if (!it.name.trim()) { toast('Give the piece a name'); $('#nm', el).focus(); return; }
@@ -917,6 +919,26 @@ V.dukkeMount = v => {
 // background is too busy to remove safely (then the user can do it by hand under AI-me).
 // Read the colour of the garment, not the background: find the background colour from the photo's border,
 // keep only pixels that differ clearly from it, drop shadows and highlights, and average the rest.
+const cap = x => x ? x[0].toUpperCase() + x.slice(1) : x;
+// Plain colour name from a hex value (used when the colour was picked by hand)
+function colourWord(hex) {
+  const [r, g, b] = EN.hexRgb(hex).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0; if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
+  if (s < 0.12 || d < 0.06 || (s < 0.25 && (l < 0.3 || l > 0.88))) return l > 0.93 ? 'white' : l > 0.82 ? 'off-white' : l > 0.62 ? 'light grey' : l > 0.4 ? 'grey' : l > 0.16 ? 'charcoal' : 'black';
+  const soft = s < 0.35, light = l > 0.75, dark = l < 0.28;
+  let n;
+  if (h < 12 || h >= 345) n = l > 0.65 ? (soft || s < 0.5 ? 'dusty pink' : 'pink') : dark ? 'burgundy' : 'red';
+  else if (h < 40) n = light ? (soft ? 'beige' : 'peach') : dark ? 'brown' : s < 0.5 && l > 0.45 ? 'camel' : soft ? 'brown' : l < 0.45 ? 'rust' : 'orange';
+  else if (h < 55) n = light ? 'cream' : dark ? 'brown' : soft ? 'camel' : 'mustard';
+  else if (h < 70) n = light ? 'pale yellow' : dark ? 'olive' : 'yellow';
+  else if (h < 160) n = dark ? 'dark green' : light ? 'mint' : soft ? 'sage green' : (h < 95 ? 'olive green' : 'green');
+  else if (h < 195) n = dark ? 'teal' : light ? 'aqua' : 'turquoise';
+  else if (h < (l > 0.85 ? 228 : 250)) n = dark ? 'navy' : light ? 'light blue' : soft ? 'dusty blue' : 'blue';
+  else if (h < 290) n = dark ? 'aubergine' : light ? 'lavender' : 'purple';
+  else n = dark ? 'plum' : light ? 'light pink' : soft ? 'dusty pink' : 'pink';
+  return n;
+}
 function garmentColour(ctx, W, H) {
   const d = ctx.getImageData(0, 0, W, H).data, step = Math.max(1, Math.round(Math.sqrt(W * H / 40000)));
   const border = [];
