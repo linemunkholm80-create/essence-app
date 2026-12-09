@@ -2,9 +2,9 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EN = window.Engine, ES = () => window.ESSENCES;
-const STATUS = ['own', 'wishlist', 'considering', 'bought', 'skipped'];
-const STATUS_LABEL = { own: 'Own', wishlist: 'Wishlist', considering: 'Considering', bought: 'Bought', skipped: 'Skipped', alle: 'All' };
-const STATUS_MIGRATE = { 'ejer': 'own', 'ønskeliste': 'wishlist', 'overvejer': 'considering', 'købt': 'bought', 'sprunget over': 'skipped' };
+const STATUS = ['own', 'wishlist', 'considering', 'skipped'];
+const STATUS_LABEL = { own: 'Own', wishlist: 'Wishlist', considering: 'Considering', skipped: 'Skipped', alle: 'All' };
+const STATUS_MIGRATE = { 'ejer': 'own', 'ønskeliste': 'wishlist', 'overvejer': 'considering', 'købt': 'own', 'bought': 'own', 'sprunget over': 'skipped' };
 const CATS = ['Overdel', 'Underdel', 'Kjole', 'Jakke', 'Sko', 'Taske', 'Smykke', 'Tilbehør'];
 const CAT_LABEL = { Overdel: 'Top', Underdel: 'Bottom', Kjole: 'Dress', Jakke: 'Jacket', Sko: 'Shoes', Taske: 'Bag', Smykke: 'Jewellery', 'Tilbehør': 'Accessory' };
 const catLabel = c => CAT_LABEL[c] || c;
@@ -420,7 +420,7 @@ function itemEditor(item, status = 'considering') {
     $('#sv', el).onclick = async () => {
       upd(); if (!it.name.trim()) { toast('Give the piece a name'); $('#nm', el).focus(); return; }
       let cut = null;
-      if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; try { cut = await autoCutout(photoBlob); } catch (_) {} if (cut) it.cutout = await DB.putBlob(cut); }
+      if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; cut = await bestCutout(photoBlob); if (cut) it.cutout = await DB.putBlob(cut); }
       await DB.put('items', it); await loadMine(); closeSheet(); toast(!photoBlob ? 'Saved to wardrobe' : cut ? 'Saved. The background is removed, fine-tune it under AI-me if needed' : 'Saved. The background was too busy to remove, you can cut it out under AI-me'); render();
     };
     const dl = $('#dl', el); if (dl) dl.onclick = async () => { if (dl.dataset.sure) { await DB.del('items', it.id); await loadMine(); closeSheet(); render(); toast('Deleted'); } else { dl.dataset.sure = 1; dl.textContent = 'Tap again to delete'; } };
@@ -550,7 +550,7 @@ function analysisHtml(items) {
 function outfitsView() {
   const os = outfits(), canSuggest = owned().filter(i => i.essence || i.fabricEss).length >= 2;
   return `<p class="mute">Put outfits together from your own clothes. Each one gets a full analysis: how many percent of each essence it holds, compared with your blend.</p>
-  <label class="row" style="min-height:40px;font-size:14px"><input type="checkbox" id="own" ${st.ownOnly ? 'checked' : ''} style="width:22px;height:22px"> Only pieces I own or have bought</label>
+  <label class="row" style="min-height:40px;font-size:14px"><input type="checkbox" id="own" ${st.ownOnly ? 'checked' : ''} style="width:22px;height:22px"> Only pieces I own</label>
   <p><button class="btn ghost small" id="sugg" ${canSuggest ? '' : 'disabled'}>Suggest outfits from my clothes</button></p><div id="sugbox"></div>
   ${os.length ? os.map(o => { const items = o.items.map(id => st.items.find(i => i.id === id)).filter(Boolean); return `<div class="card"><div class="row between"><h3 style="margin:0">${esc(o.name)}</h3><small>${items.length} pieces</small></div>
     <div class="othumbs">${items.map(thumb).join('')}</div>${mixBar(EN.outfitMix(items), true)}<details><summary>Full analysis</summary>${analysisHtml(items)}</details>
@@ -702,6 +702,7 @@ V.dukke = () => {
   const sel = st.doll.layers.find(l => l.uid === st.doll.sel);
   return `<h1>AI-me</h1>
   <div class="stage" id="stage"><img class="body" data-blob="${esc(p.body)}" alt="You">${st.doll.layers.map(l => `<img class="layer${l.uid === st.doll.sel ? ' sel' : ''}" data-l="${l.uid}" data-blob="${esc(st.items.find(i => i.id === l.item)?.cutout || '')}" alt="" draggable="false" style="${layerStyle(l)}">`).join('')}</div>
+  <p class="mute" id="cutbar" style="margin:6px 0" ${st.cutBusy ? '' : 'hidden'}>Cutting out pieces from your wardrobe…</p>
   <p class="mute" id="posebar" style="margin:6px 0" ${st.poseBusy ? '' : 'hidden'}>Finding your shoulders, waist and feet on the photo…</p>
   <p class="mute" style="margin:6px 0">Tap a piece below and the app puts it on you. A new top replaces the old one, a dress replaces top and bottom. To adjust, tap a piece on the photo and drag or pinch it.</p>
   ${sel ? `<div class="card"><label class="f">Size</label><input type="range" id="lw" min="0.05" max="1.6" step="0.01" value="${sel.w}"><label class="f">Rotation</label><input type="range" id="lr" min="-180" max="180" step="1" value="${sel.r}">
@@ -789,6 +790,12 @@ V.dukkeMount = v => {
   if (bi) { bi.onchange = async e => { const f = e.target.files[0]; if (!f) return; st.me.body = await DB.putBlob(await shrink(f, 1400)); await saveProfile(st.me); render(); }; return; }
   const stage = $('#stage', v), D = st.doll;
   $$('[data-add]', v).forEach(b => b.onclick = async () => { const it = st.items.find(i => i.id === b.dataset.add); if (!it) return; await dressWith(it); render(); });
+  const todo = st.items.filter(i => i.photo && !i.cutout && !i.noCut);
+  if (todo.length && !st.cutBusy) {
+    st.cutBusy = true; const cb = $('#cutbar', v); if (cb) { cb.hidden = false; cb.textContent = `Cutting out ${todo.length} piece${todo.length > 1 ? 's' : ''} from your wardrobe…`; }
+    (async () => { let ok = 0; for (const it of todo) { const b = await DB.blob(it.photo); const c = b && await bestCutout(b); if (c) { it.cutout = await DB.putBlob(c); ok++; } else it.noCut = true; await DB.put('items', it); }
+      st.cutBusy = false; await loadMine(); toast(ok === todo.length ? 'All pieces are cut out' : `${ok} of ${todo.length} cut out. Fine-tune the rest by hand.`); if (location.hash === '#dukke') render(); })();
+  }
   if (st.me.body && st.me.pose?.for !== st.me.body && !st.poseBusy) {
     st.poseBusy = true; const pb = $('#posebar', v); if (pb) pb.hidden = false;
     detectPose(st.me.body).then(async pose => { st.poseBusy = false; st.me.pose = pose; await saveProfile(st.me); if (!pose.ok) toast(pose.err ? 'Could not load the body finder. Pieces are placed by typical proportions.' : 'Could not find a person on the photo. Try a straight, full-length photo.'); if (location.hash === '#dukke') render(); });
@@ -874,6 +881,36 @@ function garmentColour(ctx, W, H) {
   const keep = px.slice(Math.floor(px.length * 0.35), Math.ceil(px.length * 0.9));   // folds and shadows read too dark
   const avg = [0, 1, 2].map(c => Math.round(keep.reduce((s, p) => s + p[c], 0) / keep.length));
   return EN.rgbHex(avg[0], avg[1], avg[2]).toLowerCase();
+}
+// AI cut-out: a small segmentation model (MediaPipe "magic touch", runs on the phone) picks out the object
+// in the middle of the photo, also on a busy background. Falls back to the plain-background method.
+let segger = null;
+async function aiCutout(blob) {
+  const vis = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${POSE_V}/vision_bundle.mjs`);
+  if (!segger) {
+    const fs = await vis.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${POSE_V}/wasm`);
+    segger = await vis.InteractiveSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite' }, outputCategoryMask: false, outputConfidenceMasks: true });
+  }
+  const img = await createImageBitmap(blob);
+  const k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, W, H); img.close();
+  let conf = null;
+  segger.segment(cv, { scribble: [0.38, 0.44, 0.5, 0.56, 0.62].map(y => ({ x: 0.5, y })) }, r => { conf = r.confidenceMasks?.[0]?.getAsFloat32Array().slice(); r.close?.(); });
+  if (!conf || conf.length !== W * H) return null;
+  if (conf[(H >> 1) * W + (W >> 1)] < 0.5) conf = conf.map(v => 1 - v);              // make sure 1 = the garment
+  const d = ctx.getImageData(0, 0, W, H), p = d.data; let keep = 0;
+  for (let i = 0; i < W * H; i++) { const a = Math.max(0, Math.min(1, (conf[i] - 0.35) / 0.3)); p[i * 4 + 3] = Math.round(a * 255); if (a > 0.5) keep++; }
+  if (keep < W * H * 0.04 || keep > W * H * 0.97) return null;
+  ctx.putImageData(d, 0, 0);
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+  return new Promise(r => c2.toBlob(r, 'image/png'));
+}
+async function bestCutout(blob) {
+  try { const a = await aiCutout(blob); if (a) return a; } catch (e) { console.warn('ai cutout', e); }
+  try { return await autoCutout(blob); } catch (_) { return null; }
 }
 async function autoCutout(blob, tol = 40) {
   const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
