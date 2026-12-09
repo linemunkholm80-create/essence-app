@@ -123,18 +123,30 @@
   }
 
   // ---------- muses ----------
-  function museScore(m, profile) {
+  // Match between a muse and the user, split into parts so the app can explain it.
+  function museParts(m, profile) {
     let diff = 0; for (const k of E().order) diff += Math.abs((+m.essences?.[k] || 0) - (+profile.essences?.[k] || 0));
-    const essScore = 1 - diff / 200;
-    const se = season(profile.season); let col = 0;
+    const style = Math.round((1 - diff / 200) * 100);
+    const se = season(profile.season); let col = 0, colText = 'Her colours are from a different season than yours.';
     if (se && m.seasons?.length) {
-      if (m.seasons.includes(se.id)) col = 1;
-      else if (m.seasons.some(s => (se.neighbours || []).includes(s))) col = 0.6;
-      else if (m.seasons.some(s => season(s)?.family === se.family)) col = 0.35;
+      if (m.seasons.includes(se.id)) { col = 100; colText = `Her colours are from your season, ${se.name}.`; }
+      else if (m.seasons.some(s => (se.neighbours || []).includes(s))) { col = 60; colText = `Her colours are from a neighbouring season of ${se.name}.`; }
+      else if (m.seasons.some(s => season(s)?.family === se.family)) { col = 35; colText = `Her colours are from the same family as ${se.name}.`; }
     }
-    // penalty for essences the user has 0 % of
-    let pen = 0; for (const k of E().order) if (!(+profile.essences?.[k]) && (+m.essences?.[k] || 0) >= 25) pen += 0.15;
-    return Math.max(0, Math.round((essScore * 0.75 + col * 0.25 - pen) * 100));
+    const notYou = E().order.filter(k => !(+profile.essences?.[k]) && (+m.essences?.[k] || 0) >= 25);
+    const pen = notYou.length * 15;
+    const total = Math.max(0, Math.round(style * 0.75 + col * 0.25 - pen));
+    return { total, style, col, colText, notYou, pen };
+  }
+  function museScore(m, profile) { return museParts(m, profile).total; }
+  // Match on the look a user wants (style wishes), independent of essence percentages.
+  function museWishParts(m, profile) {
+    const W = (window.STYLE_WISHES || []).filter(w => (profile.wishes || []).includes(w.id));
+    const text = [m.name, m.source, m.era, m.borrow, m.scenes, ...(m.pieces || [])].join(' ').toLowerCase();
+    const hits = W.map(w => ({ w, n: w.kw.filter(k => text.includes(k)).length })).filter(h => h.n);
+    const style = W.length ? Math.round(W.reduce((a, w) => a + Math.min(1, (hits.find(h => h.w === w)?.n || 0) / 2), 0) / W.length * 100) : 0;
+    const c = museParts(m, profile);
+    return { total: Math.round(style * 0.75 + c.col * 0.25), style, col: c.col, colText: c.colText, hits: hits.sort((a, b) => b.n - a.n).map(h => h.w.name) };
   }
 
   // ---------- self-typing ----------
@@ -236,5 +248,5 @@
     return out;
   }
 
-  window.Engine = { itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
+  window.Engine = { museWishParts, museParts, itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
 })();

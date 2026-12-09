@@ -9,7 +9,7 @@ const CATS = ['Overdel', 'Underdel', 'Kjole', 'Jakke', 'Sko', 'Taske', 'Smykke',
 const CAT_LABEL = { Overdel: 'Top', Underdel: 'Bottom', Kjole: 'Dress', Jakke: 'Jacket', Sko: 'Shoes', Taske: 'Bag', Smykke: 'Jewellery', 'Tilbehør': 'Accessory' };
 const catLabel = c => CAT_LABEL[c] || c;
 const FLAGS = [['dramatic', 'Shine, bold shapes, statement'], ['romantic', 'Velvet, silk, draping, wrap'], ['classic', 'Tailored, symmetrical, traditional pattern'], ['natural', 'Textured, matte, relaxed, sporty'], ['hs', 'Playful, quirky, small repeating patterns'], ['youthful', 'Sweet, small-scale, bows, tiny flowers'], ['angelic', 'Delicate, sheer, floaty']];
-const st = { profiles: [], me: null, items: [], looks: [], saved: [], find: { cat: '', ess: '' }, gar: 'alle', gtab: 'pieces', ownOnly: true, mus: { kind: '', ess: '', saved: false }, doll: { sel: null, layers: [] } };
+const st = { profiles: [], me: null, items: [], looks: [], saved: [], find: { cat: '', ess: '' }, gar: 'alle', gtab: 'pieces', ownOnly: true, mus: { kind: '', ess: '', saved: false, n: 12, mode: 'ess' }, doll: { sel: null, layers: [] } };
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
 function sheet(html, onMount) { const s = $('#sheet'), i = $('.sheet-in', s); i.innerHTML = '<div class="grab"></div>' + html; s.hidden = false; document.body.style.overflow = 'hidden'; onMount && onMount(i); }
@@ -139,12 +139,14 @@ function profileForm(p, isNew) {
   <p id="sum" class="mute"></p>
   <label class="f" for="ps">Colour season</label><select id="ps"><option value="">Choose season</option>${(window.SEASONS || []).map(s => `<option value="${s.id}"${p.season === s.id ? ' selected' : ''}>${esc(s.name)} · ${esc(s.da)}</option>`).join('')}</select>
   <p><button class="btn small ghost" id="sq">Not sure? Take the season quiz</button></p>
+  <label class="f">Styles I love (optional)</label><div class="chips" style="flex-wrap:wrap">${(window.STYLE_WISHES || []).map(w => `<button type="button" class="chip${(p.wishes || []).includes(w.id) ? ' on' : ''}" data-wish="${w.id}">${esc(w.name)}</button>`).join('')}</div>
   <label class="f" for="psum">Your style description (optional)</label><input type="text" id="psum" value="${esc(p.summary || '')}" placeholder="E.g. Elegant and Sensually Feminine with a Theatrical Edge">
   <p><button class="btn wide" id="ok">Save</button></p>${isNew ? '' : '<button class="btn ghost wide" data-close>Cancel</button>'}`, el => {
     const sum = () => { const t = ES().order.reduce((a, k) => a + (+$('#e-' + k, el).value || 0), 0); $('#sum', el).textContent = `Sum: ${t} %${t !== 100 ? ' (should be 100)' : ''}`; return t; };
     el.oninput = sum; sum();
+    $$('[data-wish]', el).forEach(b => b.onclick = () => b.classList.toggle('on'));
     $('#sq', el).onclick = () => { collect(); seasonQuiz(p, isNew); };
-    function collect() { ES().order.forEach(k => p.essences[k] = +$('#e-' + k, el).value || 0); p.season = $('#ps', el).value; p.summary = $('#psum', el).value.trim(); if (!isNew) { p.name = $('#pn', el).value.trim() || p.name; p.typedBy = $('#pt', el).value; } }
+    function collect() { ES().order.forEach(k => p.essences[k] = +$('#e-' + k, el).value || 0); p.season = $('#ps', el).value; p.summary = $('#psum', el).value.trim(); p.wishes = $$('[data-wish].on', el).map(b => b.dataset.wish); if (!isNew) { p.name = $('#pn', el).value.trim() || p.name; p.typedBy = $('#pt', el).value; } }
     $('#ok', el).onclick = async () => { if (sum() !== 100) { toast('The percentages must add up to 100'); return; } collect(); await saveProfile(p); closeSheet(); go('hjem'); toast('Profile saved'); };
   });
 }
@@ -322,7 +324,7 @@ function mixBar(m, big) {
 function thumb(i) { return `<span class="ot" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.photo)}" alt="">` : ''}</span>`; }
 function analysisHtml(items) {
   const a = EN.outfitAnalysis(items, st.me);
-  return `<div class="row between" style="margin-top:8px"><b>Match with your blend</b><span class="score">${a.score}</span></div>
+  return `<div class="row between" style="margin-top:8px"><b>Match with your blend</b><span class="score">${a.score}<small>% match</small></span></div><p class="mute" style="margin:2px 0 0">100 % means the outfit holds exactly your essence percentages and has no colour problems near the face. Each problem marked in red costs 10.</p>
   <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${a.rows.map(r => `<tr><td><span class="dot" style="--c:${essColor(r.k)}"></span> ${essName(r.k)}</td><td>${r.out} %</td><td>${r.you} %</td></tr>`).join('')}</table>
   ${a.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}`;
 }
@@ -365,7 +367,7 @@ V.garderobeMount = v => {
     $('#own', v).onchange = e => { st.ownOnly = e.target.checked; render(); };
     $('#sugg', v).onclick = () => {
       const res = EN.suggestOutfits(owned(), st.me, 3), box = $('#sugbox', v);
-      box.innerHTML = res.length ? res.map((r, i) => `<div class="card"><div class="row between"><h3 style="margin:0">Suggestion ${i + 1}</h3><span class="score">${r.an.score}</span></div><div class="othumbs">${r.items.map(thumb).join('')}</div><small>${r.items.map(x => esc(x.name)).join(' + ')}</small>${mixBar(r.an.mix, true)}<button class="btn small" data-keep="${i}">Save this outfit</button></div>`).join('') : '<p class="mute">Not enough pieces with an essence set. You need at least a dress, or a top and a bottom.</p>';
+      box.innerHTML = res.length ? res.map((r, i) => `<div class="card"><div class="row between"><h3 style="margin:0">Suggestion ${i + 1}</h3><span class="score">${r.an.score}<small>% match</small></span></div><div class="othumbs">${r.items.map(thumb).join('')}</div><small>${r.items.map(x => esc(x.name)).join(' + ')}</small>${mixBar(r.an.mix, true)}<button class="btn small" data-keep="${i}">Save this outfit</button></div>`).join('') : '<p class="mute">Not enough pieces with an essence set. You need at least a dress, or a top and a bottom.</p>';
       hydrate(box);
       $$('[data-keep]', box).forEach(b => b.onclick = async () => { const r = res[+b.dataset.keep]; await DB.put('looks', { id: DB.uid(), pid: st.me.id, kind: 'outfit', name: 'Suggested outfit', items: r.items.map(x => x.id), created: Date.now() }); await loadMine(); render(); toast('Outfit saved'); });
     };
@@ -382,15 +384,26 @@ V.garderobeMount = v => {
 // ---------- MUSER ----------
 V.muser = () => {
   const m = st.mus, savedIds = new Set(st.saved.map(s => s.museId));
-  let list = (window.MUSES || []).map(x => ({ x, s: EN.museScore(x, st.me) }));
+  const byWish = m.mode === 'wish', wishes = st.me.wishes || [];
+  let list = (window.MUSES || []).map(x => ({ x, s: byWish ? EN.museWishParts(x, st.me).total : EN.museScore(x, st.me) }));
   if (m.kind) list = list.filter(o => o.x.kind === m.kind);
   if (m.ess) list = list.filter(o => (o.x.essences[m.ess] || 0) >= 20);
   if (m.saved) list = list.filter(o => savedIds.has(o.x.id));
   list.sort((a, b) => b.s - a.s);
+  // an essence filter shows the strongest examples of that essence first
+  if (m.ess) list.sort((a, b) => (b.x.essences[m.ess] || 0) - (a.x.essences[m.ess] || 0) || b.s - a.s);
+  // by default only muses that suit you: no heavy essences outside your blend
+  if (!byWish && !m.saved && !m.ess) list = list.filter(o => !EN.museParts(o.x, st.me).notYou.length);
+  if (byWish) list = list.filter(o => EN.museWishParts(o.x, st.me).hits.length);
+  const total = list.length;
   return `<h1>Style muses</h1><p class="mute">Women from film and real life, sorted by how well their style matches your essences and colours. Borrow the cut, not necessarily the colour.</p>
+  <div class="chips"><button class="chip${!byWish ? ' on' : ''}" data-mode="ess">By my essences</button><button class="chip${byWish ? ' on' : ''}" data-mode="wish">By the style I want</button></div>
+  ${byWish ? `<div class="chips" style="flex-wrap:wrap">${(window.STYLE_WISHES || []).map(w => `<button class="chip${wishes.includes(w.id) ? ' on' : ''}" data-sw="${w.id}">${esc(w.name)}</button>`).join('')}</div>${wishes.length ? '' : '<p class="mute">Pick one or more styles you love. Muses are then matched on the look, whatever their essences.</p>'}` : ''}
   <div class="chips">${[['', 'All'], ['film', 'Film'], ['virkelighed', 'Real life']].map(([k, t]) => `<button class="chip${m.kind === k && !m.saved ? ' on' : ''}" data-kind="${k}">${t}</button>`).join('')}<button class="chip${m.saved ? ' on' : ''}" id="sv">My saved ${st.saved.length}</button></div>
   <div class="chips">${[['', 'All essences'], ...ES().order.map(k => [k, essName(k)])].map(([k, t]) => `<button class="chip${m.ess === k ? ' on' : ''}" data-me="${k}">${t}</button>`).join('')}</div>
-  ${list.slice(0, 40).map(({ x, s }) => museCard(x, s, savedIds.has(x.id))).join('') || '<p class="empty">No muses here yet.</p>'}`;
+  ${m.ess ? `<h2 style="margin-top:.4em">Strongest ${essName(m.ess)} muses</h2><p class="mute">${esc(ES().list[m.ess].core)} Sorted by how much ${essName(m.ess)} their style holds.</p>` : `<p class="mute">Showing your ${Math.min(m.n, total)} best matches of ${total}.</p>`}
+  ${list.slice(0, m.n).map(({ x, s }) => museCard(x, s, savedIds.has(x.id))).join('') || '<p class="empty">No muses here yet.</p>'}
+  ${total > m.n ? '<p><button class="btn ghost wide" id="more">Show more</button></p>' : ''}`;
 };
 // Photos come from Wikipedia (freely licensed portraits). For film characters we show the actress.
 const WIKI_FIX = { 'Princess Diana': 'Diana, Princess of Wales', 'Princess Catherine': 'Catherine, Princess of Wales', 'Jacqueline Kennedy': 'Jacqueline Kennedy Onassis', 'Iman': 'Iman (model)', 'Twiggy': 'Twiggy' };
@@ -408,26 +421,40 @@ async function wikiImg(title) {
 }
 const museIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(async en => {
   if (!en.isIntersecting) return; const fig = en.target; museIO.unobserve(fig);
-  const w = await wikiImg(fig.dataset.wiki); if (!w) return;
+  const mp = (window.MUSE_PHOTOS || {})[fig.dataset.id];
+  const w = mp ? { src: mp.src, page: mp.page, credit: mp.credit, role: mp.role } : await wikiImg(fig.dataset.wiki); if (!w) return;
   const img = new Image(); img.alt = fig.dataset.wiki; img.referrerPolicy = 'no-referrer'; img.src = w.src; img.onload = () => fig.querySelector('.ph0').replaceWith(img);
-  const cap = fig.querySelector('figcaption'); cap.textContent = 'Wikipedia'; if (w.page.startsWith('https://')) { const a = document.createElement('a'); a.href = w.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Photo: Wikipedia'; cap.replaceChildren(a); }
+  const cap = fig.querySelector('figcaption'); cap.textContent = 'Wikipedia'; if (w.page.startsWith('https://')) { const a = document.createElement('a'); a.href = w.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = (w.role ? 'In the role · ' : '') + (w.credit ? 'Photo: ' + w.credit : 'Photo: Wikipedia'); cap.replaceChildren(a); }
 }), { rootMargin: '300px' }) : null;
+function matchExplain(x) {
+  if (st.mus.mode === 'wish') { const w = EN.museWishParts(x, st.me); return `<details class="why"><summary>Why ${w.total} % match?</summary><p><b>Look ${w.style} %:</b> her style fits ${esc(w.hits.join(', ') || 'none of your chosen styles')}. It counts for three quarters.</p><p><b>Colours ${w.col} %:</b> ${esc(w.colText)} It counts for one quarter.</p><p class="mute">This match ignores essence percentages and looks only at the style you want.</p></details>`; }
+  const m = EN.museParts(x, st.me);
+  return `<details class="why"><summary>Why ${m.total} % match?</summary>
+  <p><b>Style ${m.style} %:</b> how close her essence blend is to yours. It counts for three quarters of the match.</p>
+  <p><b>Colours ${m.col} %:</b> ${esc(m.colText)} It counts for one quarter.</p>
+  ${m.notYou.length ? `<p><b>Minus ${m.pen}:</b> she wears a lot of ${m.notYou.map(essName).join(' and ')}, which is not in your blend.</p>` : ''}
+  <p class="mute">100 % would mean her style has exactly your percentages and your colour season.</p></details>`;
+}
 function museCard(x, s, saved) {
   const top = EN.sorted(x.essences).filter(([, p]) => p > 0).slice(0, 3);
   const note = st.saved.find(o => o.museId === x.id)?.note || '';
   const who = wikiTitle(x);
-  return `<div class="card muse"><figure class="mimg" data-wiki="${esc(who)}"><span class="ph0" style="background:linear-gradient(160deg,${esc((x.colors || ['#ddd'])[0])},${esc((x.colors || ['#ddd', '#bbb'])[1] || '#bbb')})"></span><figcaption></figcaption></figure><div><h3 style="margin:0">${esc(x.name)}</h3><small>${esc(x.source)}${x.era ? ' · ' + esc(x.era) : ''}</small></div><div class="score" title="Match">${s}</div>
+  return `<div class="card muse"><figure class="mimg" data-wiki="${esc(who)}" data-id="${esc(x.id)}"><span class="ph0" style="background:linear-gradient(160deg,${esc((x.colors || ['#ddd'])[0])},${esc((x.colors || ['#ddd', '#bbb'])[1] || '#bbb')})"></span><figcaption></figcaption></figure><div><h3 style="margin:0">${esc(x.name)}</h3><small>${esc(x.source)}${x.era ? ' · ' + esc(x.era) : ''}</small></div><div class="score" title="Match">${s}<small>% match</small></div>
   <div style="grid-column:1/-1"><div class="row" style="gap:6px;margin:4px 0 8px">${(x.colors || []).map(c => `<span class="dot" style="--c:${esc(c)}"></span>`).join('')} ${top.map(([k, p]) => `<span class="tag" style="--c:${essColor(k)}">${essName(k)} ${p}</span>`).join(' ')}</div>
+  ${matchExplain(x)}
   <p><b>Borrow:</b> ${esc(x.borrow)}</p>${x.scenes ? `<p class="mute">${esc(x.scenes)}</p>` : ''}
   <div class="links">${(x.pieces || []).map(q => `<a href="${EN.shopLinks(q)[0][1]}" target="_blank" rel="noopener">${esc(q)}</a>`).join('')}</div>
-  <div class="links"><a href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(x.name + ' ' + (x.kind === 'film' ? x.source.split(' - ')[0] + ' outfit' : 'style'))}" target="_blank" rel="noopener">See photos</a><a href="#" data-save="${esc(x.id)}">${saved ? 'Saved, edit note' : '+ Save muse'}</a></div>
+  <a class="btn small style-btn" href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(x.name + ' ' + (x.kind === 'film' ? x.source.split(' - ')[0] + ' outfit' : 'style'))}" target="_blank" rel="noopener">See her style</a><div class="links"><a href="#" data-save="${esc(x.id)}">${saved ? 'Saved, edit note' : '+ Save muse'}</a></div>
   ${note ? `<p class="mute" style="margin-top:8px">Your note: ${esc(note)}</p>` : ''}</div></div>`;
 }
 V.muserMount = v => {
+  $$('[data-mode]', v).forEach(b => b.onclick = () => { st.mus.mode = b.dataset.mode; st.mus.n = 12; render(); });
+  $$('[data-sw]', v).forEach(b => b.onclick = async () => { const w = new Set(st.me.wishes || []); w.has(b.dataset.sw) ? w.delete(b.dataset.sw) : w.add(b.dataset.sw); st.me.wishes = [...w]; await saveProfile(st.me); st.mus.n = 12; render(); });
+  const mo = $('#more', v); if (mo) mo.onclick = () => { const y = scrollY; st.mus.n += 12; render(); scrollTo(0, y); };
   if (museIO) $$('.mimg', v).forEach(f => museIO.observe(f));
-  $$('[data-kind]', v).forEach(b => b.onclick = () => { st.mus.kind = b.dataset.kind; st.mus.saved = false; render(); });
+  $$('[data-kind]', v).forEach(b => b.onclick = () => { st.mus.kind = b.dataset.kind; st.mus.saved = false; st.mus.n = 12; render(); });
   $('#sv', v).onclick = () => { st.mus.saved = !st.mus.saved; render(); };
-  $$('[data-me]', v).forEach(b => b.onclick = () => { st.mus.ess = b.dataset.me; render(); });
+  $$('[data-me]', v).forEach(b => b.onclick = () => { st.mus.ess = b.dataset.me; st.mus.n = 12; render(); });
   $$('[data-save]', v).forEach(a => a.onclick = e => {
     e.preventDefault(); const id = a.dataset.save, x = window.MUSES.find(m => m.id === id), cur = st.saved.find(o => o.museId === id);
     sheet(`<h2 style="margin-top:0">${esc(x.name)}</h2><label class="f" for="mn">What would you like to borrow from her?</label><textarea id="mn">${esc(cur?.note || '')}</textarea>

@@ -328,3 +328,24 @@ window.ESSENCE_PARTS = {
   angelic:  { cut: ['floating', 'cascading'], fabric: ['chiffon', 'organza'], print: ['watercolour print'] }
 };
 window.GARMENT_NOUN = { Jakke: 'jacket', Overdel: 'blouse', Underdel: 'skirt', Kjole: 'dress', Sko: 'pumps', Taske: 'bag' };
+
+// Style directions a user can say she loves. Used to match muses on the look
+// she wants, independent of essence percentages.
+window.STYLE_WISHES = [
+  { id: 'old-hollywood', name: 'Old Hollywood', kw: ['1930s', '1940s', '1950s', 'hollywood', 'film noir', 'stole', 'bias-cut', 'starlet'] },
+  { id: 'parisian', name: 'Parisian chic', kw: ['paris', 'french', 'trench', 'ysl', 'breton', 'chic', 'chignon', 'nouvelle vague'] },
+  { id: 'minimal', name: 'Minimal', kw: ['minimal', 'clean', 'simple', 'column', 'slip dress', 'monochrome', 'understated', 'tonal'] },
+  { id: 'quiet-luxury', name: 'Quiet luxury', kw: ['cashmere', 'camel', 'tailored', 'discreet', 'quality', 'cream', 'luxury', 'coat'] },
+  { id: 'romantic', name: 'Romantic', kw: ['velvet', 'silk', 'lace', 'floral', 'rose', 'ruffle', 'draped', 'soft'] },
+  { id: 'power', name: 'Power dressing', kw: ['suit', 'blazer', 'structured', 'shoulder', 'power', 'sharp', 'pencil skirt', 'trouser suit'] },
+  { id: 'sixties', name: '1960s', kw: ['1960s', 'mod', 'shift dress', 'mini', 'pillbox', 'beehive', 'a-line'] },
+  { id: 'seventies', name: '1970s', kw: ['1970s', 'flared', 'boho', 'suede', 'peasant', 'wide collar', 'halter'] },
+  { id: 'nineties', name: '1990s', kw: ['1990s', 'slip dress', 'minimal', 'grunge', 'leather jacket', 'denim'] },
+  { id: 'bohemian', name: 'Bohemian', kw: ['boho', 'linen', 'flowing', 'peasant', 'fringe', 'embroidered', 'maxi'] },
+  { id: 'preppy', name: 'Preppy', kw: ['preppy', 'headband', 'collar', 'pleated', 'cardigan', 'blazer', 'tights', 'plaid'] },
+  { id: 'regal', name: 'Regal', kw: ['royal', 'princess', 'regal', 'coat dress', 'tiara', 'pearls', 'gloves', 'hat'] },
+  { id: 'edgy', name: 'Edgy', kw: ['leather', 'black', 'edgy', 'rock', 'biker', 'boots', 'tuxedo'] },
+  { id: 'ethereal', name: 'Ethereal', kw: ['chiffon', 'tulle', 'sheer', 'floaty', 'gauzy', 'silver', 'cape', 'elven'] },
+  { id: 'period', name: 'Period drama', kw: ['regency', 'victorian', 'edwardian', 'empire', 'corset', 'bonnet', '18', 'gilded'] },
+  { id: 'adventure', name: 'Safari & adventure', kw: ['safari', 'khaki', 'linen', 'boots', 'desert', 'utility', 'explorer'] }
+];

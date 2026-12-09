@@ -128,3 +128,8 @@ table.cmp th:first-child,table.cmp td:first-child{text-align:left}
 .mimg img,.mimg .ph0{display:block;width:92px;height:116px;object-fit:cover;object-position:top;border-radius:12px}
 .mimg figcaption{font-size:10px;color:var(--mute);margin-top:2px}
 .mimg figcaption a{color:var(--mute);text-decoration:none}
+.score small{display:block;font:500 11px/1.2 Montserrat,sans-serif;color:var(--mute);text-align:right}
+details.why{margin:2px 0 8px;font-size:14px}
+details.why summary{min-height:34px;color:var(--acc2);font-size:14px}
+details.why p{margin:4px 0}
+.style-btn{margin:6px 0 4px;background:var(--acc);border-color:var(--acc);color:#fff}
