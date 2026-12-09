@@ -321,7 +321,7 @@ function mixBarFn(m) { return mixBar(m, true); }
 function findClothes() {
   const f = st.find, mine = EN.formula(st.me);
   const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 }), mx = f.ess ? [] : EN.mixes(st.me, { cat: f.cat });
-  return `<h1>Find clothes</h1><p class="mute">Suggestions worked out from your essences and ${esc(EN.season(st.me.season)?.name || 'your season')}. Searches open on Vinted, Zara, H&amp;M, eBay and Google Shopping.</p>
+  return `<h1>Find clothes</h1><p class="mute">Suggestions worked out from your essences and ${esc(EN.season(st.me.season)?.name || 'your season')}. Tap a shop under Shop the style to search for the piece: new, vintage and second hand.</p>
   <div class="chips">${['', ...CATS].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
   <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span>
