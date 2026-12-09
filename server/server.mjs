@@ -129,7 +129,8 @@ async function analyze(req, res) {
   try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
   if (!codeOk(body.code, 'analyze')) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
   if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
-  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
+  const img = x => /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(x || ''));
+  const pics = [['face', img(body.face || body.image)], ['full body', img(body.body)]].filter(([, x]) => x);
   if (!m) { res.writeHead(400).end('{"error":"No image"}'); return; }
   const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
   if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
@@ -159,6 +160,18 @@ async function analyze(req, res) {
 
 // ---------- /traits: Claude describes visible features on a photo of the user ----------
 // The app sends its own checklist (questions and options), so the server always matches what the user sees.
+const ESS_SYSTEM = `You are an experienced style consultant trained in John Kitchener's essence system. You look at photos of one person (a face photo and/or a full-body photo) and give your overall impression of their essence blend, the way a consultant reads the whole person: bone structure, proportions, scale, line (angular, straight, curved, round), contrast and the overall impression, not single features in isolation.
+
+The seven essences and what they look like physically:
+${ESS.map(k => `- ${E.list[k].name} (${k}): ${E.list[k].physical} ${E.list[k].core}`).join('\n')}
+
+Rules:
+- Read the face from the face photo and body, height and proportions from the full-body photo. If one is missing, lean on what you have and keep the blend broader.
+- Remember that phone cameras close up enlarge the nose and round the face, and that light, makeup and hair change how sharp or soft features look. Correct for this.
+- Give a realistic blend in "mix" (steps of 5, summing to 100). Most people show 2 to 4 essences.
+- Also pre-fill the checklist: for each question pick the option that matches, or -1 if it cannot be judged from these photos. Prefer -1 over guessing.
+- Neutral, kind language. Never comment on attractiveness, weight, age, ethnicity or health.`;
+
 async function traits(req, res) {
   res.setHeader('Content-Type', 'application/json');
   if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end('{}'); return; }
@@ -168,10 +181,12 @@ async function traits(req, res) {
   if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
   const list = (Array.isArray(body.traits) ? body.traits : []).slice(0, 30).filter(t => t && /^[a-z]+$/.test(t.id) && Array.isArray(t.a) && t.a.length && t.a.length <= 10);
-  if (!m || !list.length) { res.writeHead(400).end('{"error":"No image"}'); return; }
+  if (!pics.length || !list.length) { res.writeHead(400).end('{"error":"No image"}'); return; }
   const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
   if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
-  const schema = { type: 'object', additionalProperties: false, required: ['person', 'answers', 'notes'], properties: {
+  const schema = { type: 'object', additionalProperties: false, required: ['person', 'answers', 'notes', 'mix', 'why'], properties: {
+    mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'your overall estimate of the essence blend, integers in steps of 5 summing to 100; most people have 2 to 4 essences' },
+    why: { type: 'string', description: 'three to five short sentences: for each essence in the blend, which visible features point to it, in plain words' },
     person: { type: 'boolean', description: 'false if no single person is clearly visible' },
     answers: { type: 'object', additionalProperties: false, required: list.map(t => t.id), properties: Object.fromEntries(list.map(t => [t.id, { type: 'integer', enum: [-1, ...t.a.map((_, i) => i)] }])) },
     notes: { type: 'string', description: 'two or three neutral sentences describing what is visible (shapes, lines, contrast), no judgement of attractiveness, weight or age' } } };
@@ -180,15 +195,15 @@ async function traits(req, res) {
     const r = await client.messages.create({
       model: MODEL, max_tokens: 3000,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
-      system: 'You describe visible physical features on a photo, neutrally and objectively, to pre-fill a style checklist the user will review and correct. For each question pick the option index that best matches what you can see, or -1 if it cannot be judged from this photo (e.g. height from a close-up, or anything hidden by hair, angle, lighting or makeup). Be conservative: prefer -1 over guessing. Never comment on attractiveness, weight, age, ethnicity or health.',
+      system: ESS_SYSTEM,
       messages: [{ role: 'user', content: [
-        { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
-        { type: 'text', text: `Style advice for: ${body.gender === 'm' ? 'a man' : 'a woman'}.\nQuestions:\n${questions}` }
+        ...pics.flatMap(([label, m]) => [{ type: 'text', text: `Photo: ${label}` }, { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }]),
+        { type: 'text', text: `Style advice for: ${body.gender === 'm' ? 'a man' : 'a woman'}.\nChecklist questions:\n${questions}` }
       ] }]
     });
     if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not describe this photo."}'); return; }
     const out = JSON.parse(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
-    console.log('traits: ok', Object.values(out.answers || {}).filter(v => v >= 0).length, 'of', list.length, 'answered');
+    console.log('traits: ok', pics.length, 'photos,', Object.values(out.answers || {}).filter(v => v >= 0).length, 'of', list.length, 'answered, mix', JSON.stringify(out.mix));
     res.writeHead(200).end(JSON.stringify(out));
   } catch (err) {
     let msg = 'Something went wrong. Please try again.', code = 500;

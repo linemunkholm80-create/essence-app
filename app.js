@@ -226,8 +226,12 @@ function traitsChecklist(p, isNew) {
   const groups = [...new Set(T.map(t => t.g))];
   sheet(`<h2 style="margin-top:0">Check your features</h2>
   <div class="warnbox"><b>Suggestions only.</b> ${esc(TRAIT_WARN)}</div>
-  <div class="card"><p style="margin-top:0"><b>Let the app suggest from a photo</b></p><p class="mute" style="font-size:13px">Use a clear photo in daylight, face and body visible, little makeup, plain clothes. The app ticks what it can see and skips what it cannot judge. Check every answer and change what you disagree with. The photo is sent to Claude to be described and is not stored.</p>
-  <img id="trimg" alt="Your photo" style="display:none;max-width:100%;max-height:340px;border-radius:12px;margin:0 auto 10px"><label class="btn small">Upload a photo of me<input type="file" accept="image/*" id="trph" hidden></label><p class="mute" id="trst" style="font-size:13px;margin:8px 0 0"></p></div>
+  <div class="card"><p style="margin-top:0"><b>Let the app suggest from two photos</b></p><p class="mute" style="font-size:13px">Daylight, little makeup, plain clothes, hair away from the face. Take the face photo at arm's length or further, straight on (close up, phone cameras make noses bigger and faces rounder). The app gives its overall impression of your essences and ticks the checklist below. Change what you disagree with. The photos are sent to Claude to be looked at and are not stored.</p>
+  <div class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap">
+    <div style="flex:1;text-align:center"><img id="trimgf" alt="" style="display:none;width:100%;max-height:200px;object-fit:contain;border-radius:10px;margin-bottom:6px"><label class="btn small">1. Face<input type="file" accept="image/*" id="trphf" hidden></label></div>
+    <div style="flex:1;text-align:center"><img id="trimgb" alt="" style="display:none;width:100%;max-height:200px;object-fit:contain;border-radius:10px;margin-bottom:6px"><label class="btn small">2. Full body<input type="file" accept="image/*" id="trphb" hidden></label></div></div>
+  <p><button class="btn wide" id="trgo" disabled>Suggest my essences</button></p>
+  <p class="mute" id="trst" style="font-size:13px;margin:8px 0 0"></p><div id="trmix"></div></div>
   <p class="mute">Or look in a mirror in daylight and pick what you see. Skip anything you are unsure of.</p>
   ${groups.map(g => `<h3 style="margin:14px 0 2px">${esc(g)}</h3>${T.filter(t => t.g === g).map(t => `<p style="margin:10px 0 4px"><b>${esc(t.q)}</b></p><div class="chips" style="flex-wrap:wrap">${t.a.map((a, i) => `<button type="button" class="chip${ans[t.id] === i ? ' on' : ''}" data-tr="${t.id}" data-ti="${i}">${esc(a.t)}</button>`).join('')}</div>`).join('')}`).join('')}
   <p class="mute" id="trn" style="margin-top:14px"></p>
@@ -239,17 +243,30 @@ function traitsChecklist(p, isNew) {
       if (ans[id] === i) delete ans[id]; else ans[id] = i;
       $$(`[data-tr="${id}"]`, el).forEach(x => x.classList.toggle('on', ans[id] === +x.dataset.ti)); cnt();
     });
-    $('#trph', el).onchange = async e => {
-      const f = e.target.files[0]; if (!f) return; const stt = $('#trst', el), im = $('#trimg', el); im.src = URL.createObjectURL(f); im.style.display = 'block'; stt.textContent = 'The app is looking at the photo… (up to a minute the first time)';
+    const photos = {};
+    const pick = (inp, im, key) => $(inp, el).onchange = e => { const f = e.target.files[0]; if (!f) return; photos[key] = f; const i = $(im, el); i.src = URL.createObjectURL(f); i.style.display = 'block'; $('#trgo', el).disabled = false; };
+    pick('#trphf', '#trimgf', 'face'); pick('#trphb', '#trimgb', 'body');
+    const toUrl = async f => { const bm = await createImageBitmap(await shrink(f, 1400)), k = Math.min(1, 1024 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close(); return cv.toDataURL('image/jpeg', 0.85); };
+    $('#trgo', el).onclick = async () => {
+      const stt = $('#trst', el), box = $('#trmix', el), go = $('#trgo', el); go.disabled = true; box.innerHTML = '';
+      stt.textContent = 'The app is looking at the photos… (up to a minute the first time)';
       try {
-        const bm = await createImageBitmap(await shrink(f, 1400)), k = Math.min(1, 1024 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
-        const r = await fetch(CHAT_API + '/traits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: cv.toDataURL('image/jpeg', 0.85), gender: p.gender, code: localStorage.getItem('stil.chatcode') || '', device: deviceId(), traits: T.map(t => ({ id: t.id, q: t.q, a: t.a.map(x => x.t) })) }) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
+        const body = { gender: p.gender, code: localStorage.getItem('stil.chatcode') || '', device: deviceId(), traits: T.map(t => ({ id: t.id, q: t.q, a: t.a.map(x => x.t) })) };
+        if (photos.face) body.face = await toUrl(photos.face); if (photos.body) body.body = await toUrl(photos.body);
+        const r = await fetch(CHAT_API + '/traits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
         const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { code: j.code });
-        if (!j.person) { stt.textContent = 'The app could not see one person clearly on the photo. Try another photo.'; return; }
+        if (!j.person) { stt.textContent = 'The app could not see one person clearly. Try other photos.'; return; }
         let n = 0; for (const t of T) { const i = j.answers?.[t.id]; if (Number.isInteger(i) && i >= 0 && t.a[i]) { ans[t.id] = i; n++; } }
         $$('[data-tr]', el).forEach(x => x.classList.toggle('on', ans[x.dataset.tr] === +x.dataset.ti)); cnt();
-        stt.textContent = `The app suggested ${n} of ${T.length} answers. ${j.notes || ''} Check each one below and change what you disagree with.`;
+        const mix = EN.toPercents(j.mix || {}), list = EN.sorted(mix).filter(([, v]) => v > 0);
+        const pro = p.typedBy === 'john' || p.typedBy === 'konsulent';
+        stt.textContent = '';
+        box.innerHTML = `<p style="margin:10px 0 6px"><b>The app's impression</b></p>${ribbon(mix)}<div class="chips" style="flex-wrap:wrap;margin:8px 0">${list.map(([k, v]) => `<span class="tag" style="--c:${essColor(k)}">${esc(essName(k))} ${v} %</span>`).join(' ')}</div>
+          <p style="font-size:14px">${esc(j.why || '')}</p><p class="mute" style="font-size:13px">An estimate from photos, not a typing. It also ticked ${n} of ${T.length} answers in the checklist below.</p>
+          ${pro ? `<p class="mute" style="font-size:13px">You are typed by a professional, so your own typing stays as it is. This is just for comparison.</p>` : `<p><button class="btn wide" id="truse">Use as my starting point (I can adjust it)</button></p>`}`;
+        const u = $('#truse', box); if (u) u.onclick = () => { p.traits = ans; p.essences = mix; p.typedBy = 'selv'; p.essSource = 'photo'; profileForm(p, isNew); };
       } catch (err) { stt.textContent = err.code === 'locked' ? 'Add the access code under Profile first.' : err.message; }
+      finally { go.disabled = false; }
     };
     $('#trok', el).onclick = async () => {
       if (Object.keys(ans).length < 6) { toast('Answer at least 6 features'); return; }
