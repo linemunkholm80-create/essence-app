@@ -286,6 +286,7 @@ V.profil = () => {
   <div class="row"><button class="btn small" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="trc">Check my features</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
   ${p.typedBy === 'selv' ? '<div class="warnbox">Your essences come from self-testing, so they are suggestions, not a typing. The only reliable way to know them is to be typed by John Kitchener or another trained essence consultant.</div>' : ''}
   ${p.typedBy !== 'selv' ? '<p class="mute">You were typed by a professional. If you take the essence quiz, the app learns from your typing and gets better at typing others.</p>' : ''}
+  <h2>Style chat</h2><div class="card"><label class="f" for="pcode" style="margin-top:0">Access code</label><input type="text" id="pcode" autocomplete="off" value="${esc(localStorage.getItem('stil.chatcode') || '')}"><p class="mute" style="font-size:13px">The chat is private for now and needs a code.</p></div>
   <h2>Full-length photo for AI-me</h2><div class="card"><p class="mute">Stand straight, whole body in frame, plain background and close-fitting clothes.</p><div class="row"><label class="btn small">Choose photo<input type="file" accept="image/*" id="bodyIn" hidden></label>${p.body ? '<span class="mute">Photo saved</span>' : ''}</div></div>
   <h2>Profiles on this phone</h2><div class="card">${st.profiles.map(x => `<div class="row between" style="padding:6px 0"><span>${esc(x.name)}${x.id === p.id ? ' <small>(active)</small>' : ''}</span>${x.id === p.id ? '' : `<button class="btn small ghost" data-sw="${x.id}">Switch</button>`}</div>`).join('')}
   <button class="btn small ghost" id="newp" style="margin-top:8px">New profile</button></div>
@@ -293,6 +294,7 @@ V.profil = () => {
 };
 V.profilMount = v => {
   $('#ed', v).onclick = () => profileForm(structuredClone(st.me), false);
+  $('#pcode', v).onchange = e => { localStorage.setItem('stil.chatcode', e.target.value.trim()); toast('Code saved'); };
   $('#eq', v).onclick = () => essenceQuiz(structuredClone(st.me), false);
   $('#trc', v).onclick = () => traitsChecklist(structuredClone(st.me), false);
   $('#sq', v).onclick = () => seasonQuiz(structuredClone(st.me), false);
@@ -814,6 +816,67 @@ function cutoutEditor(item) {
     };
   });
 }
+
+// ---------- CHAT ----------
+const CHAT_API = localStorage.getItem('stil.chatapi') || (location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://essence-chat.onrender.com');
+const chatKey = () => 'stil.chat.' + st.me.id;
+const chatLoad = () => { try { return JSON.parse(localStorage.getItem(chatKey()) || '[]'); } catch (_) { return []; } };
+const chatSave = m => localStorage.setItem(chatKey(), JSON.stringify(m.slice(-40)));
+const deviceId = () => { let d = localStorage.getItem('stil.device'); if (!d) { d = DB.uid(); localStorage.setItem('stil.device', d); } return d; };
+function md(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n{2,}/).map(p => /^\s*[-•] /m.test(p) ? '<ul>' + p.split('\n').filter(l => l.trim()).map(l => '<li>' + l.replace(/^\s*[-•] /, '') + '</li>').join('') + '</ul>' : '<p>' + p.replace(/\n/g, '<br>') + '</p>').join(''); }
+V.chat = () => {
+  const m = chatLoad();
+  const starters = ['What should I wear to a summer wedding?', 'Which of my pieces work well together?', 'How can I wear velvet in a way that suits me?', 'What is missing in my wardrobe?'];
+  return `<h1>Style chat</h1><p class="mute">Talk with the app about your style. It knows your essences, your colour season and your wardrobe.</p>
+  <div class="chat" id="chat">${m.length ? m.map(x => `<div class="bub ${x.role}">${x.role === 'assistant' ? md(x.content) : esc(x.content)}</div>`).join('') : `<div class="chips" style="flex-wrap:wrap">${starters.map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>
+  <div id="chatlock"></div>
+  <div class="chatbar"><textarea id="cin" rows="1" placeholder="Ask about your style"></textarea><button class="btn" id="csend">Send</button></div>
+  ${m.length ? '<p><button class="btn small ghost" id="cnew">New conversation</button></p>' : ''}`;
+};
+V.chatMount = v => {
+  const box = $('#chat', v), inp = $('#cin', v), btn = $('#csend', v);
+  const down = () => window.scrollTo(0, document.body.scrollHeight);
+  down();
+  inp.oninput = () => { inp.style.height = 'auto'; inp.style.height = Math.min(140, inp.scrollHeight) + 'px'; };
+  $$('[data-q]', v).forEach(b => b.onclick = () => { inp.value = b.dataset.q; send(); });
+  const nw = $('#cnew', v); if (nw) nw.onclick = () => { chatSave([]); render(); };
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send(); } };
+  btn.onclick = send;
+  function lock(msg) {
+    $('#chatlock', v).innerHTML = `<div class="card"><p>${esc(msg)}</p><label class="f" for="ccode">Access code</label><input type="text" id="ccode" autocomplete="off" value="${esc(localStorage.getItem('stil.chatcode') || '')}"><p><button class="btn small" id="csave">Save code</button></p></div>`;
+    $('#csave', v).onclick = () => { localStorage.setItem('stil.chatcode', $('#ccode', v).value.trim()); $('#chatlock', v).innerHTML = ''; toast('Code saved. Send your message again.'); };
+  }
+  async function send() {
+    const q = inp.value.trim(); if (!q || btn.disabled) return;
+    const m = chatLoad(); m.push({ role: 'user', content: q }); chatSave(m);
+    if (!box.querySelector('.bub')) box.innerHTML = '';
+    box.insertAdjacentHTML('beforeend', `<div class="bub user">${esc(q)}</div><div class="bub assistant typing"><span></span><span></span><span></span></div>`);
+    inp.value = ''; inp.style.height = 'auto'; btn.disabled = true; down();
+    const out = box.lastElementChild; let text = '', err = '';
+    try {
+      const r = await fetch(CHAT_API + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        device: deviceId(), code: localStorage.getItem('stil.chatcode') || '',
+        profile: { name: st.me.name, gender: st.me.gender, essences: st.me.essences, season: st.me.season, typedBy: st.me.typedBy, summary: st.me.summary, wishes: st.me.wishes, words: st.me.words },
+        wardrobe: st.items.map(i => ({ name: i.name, cat: catLabel(i.cat), status: STATUS_LABEL[i.status] || i.status })),
+        messages: m.slice(-20) }) });
+      if (!r.ok || !r.body) throw new Error('http ' + r.status);
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n\n')) >= 0) {
+          const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+          const ev = /^event: (.*)$/m.exec(chunk)?.[1], data = JSON.parse(/^data: (.*)$/m.exec(chunk)?.[1] || '{}');
+          if (ev === 'text') { text += data.t; out.classList.remove('typing'); out.innerHTML = md(text); down(); }
+          else if (ev === 'error') { err = data.message; if (data.code === 'locked') lock(data.message); }
+        }
+      }
+    } catch (e) { err = 'The chat could not be reached. Check your connection and try again.'; }
+    if (text) { const m2 = chatLoad(); m2.push({ role: 'assistant', content: text }); chatSave(m2); }
+    else { out.classList.remove('typing'); out.classList.add('err'); out.textContent = err || 'No answer came back. Try again.'; const m2 = chatLoad(); if (m2.at(-1)?.role === 'user') { m2.pop(); chatSave(m2); } }
+    btn.disabled = false; down();
+  }
+};
 
 // ---------- start ----------
 (async () => {
