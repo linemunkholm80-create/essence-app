@@ -12,7 +12,7 @@ window.MUSES = [
     colors: ["#f4f3ef", "#e9e4d8", "#1a1a1a", "#b9b6ae"],
     borrow: "Ice-cool white on white with a flawless fit: a soft high-neck dress, or a white knit under a long white coat. No noisy jewellery, just a clean cut and bare skin.",
     pieces: ["white crepe high-neck dress", "long white wool coat", "white cashmere cable knit sweater", "nude pumps", "silver grey silk blouse"],
-    scenes: "The interrogation scene in the white dress, and the cool wool coats in the San Francisco fog."
+    scenes: "The white dress is the police interrogation in the first act, right after Nick and Gus first visit her Stinson Beach house. The pale wool coats come in her later San Francisco scenes with Nick."
   },
   {
     id: "elise-clifton-ward", name: "Elise Clifton-Ward", kind: "film",
@@ -22,7 +22,7 @@ window.MUSES = [
     colors: ["#f2efe9", "#121212", "#6b0f1a", "#c9b79c"],
     borrow: "Long, fluid lines with a defined waist: a belted wrap coat, a slim skirt and big dark sunglasses. Satin and fine knits in one colour from head to toe.",
     pieces: ["long cream belted wrap coat", "black backless evening gown", "dark cat eye sunglasses", "fine knit pencil skirt", "black high heel pumps"],
-    scenes: "The train ride to Venice in the pale coat, and the ball in the black gown with the jewelled necklace."
+    scenes: "The pale coat is in the opening Paris scenes and on the train to Venice, where she picks Frank as her decoy. The black gown with the diamond choker is the Venice ball in the final act."
   },
   {
     id: "miranda-priestly", name: "Miranda Priestly", kind: "film",
@@ -32,7 +32,7 @@ window.MUSES = [
     colors: ["#1c1c1c", "#d8d4cf", "#5a4636", "#8c8c8c"],
     borrow: "Big fur collars, silvery greys and sharp shoulders paired with feminine blouses. Borrow the idea of one statement piece over an otherwise strict, uniform-like look.",
     pieces: ["cropped jacket with oversized fur collar", "black high-waisted pencil skirt", "grey silk pussy bow blouse", "chunky silver statement necklace", "structured leather handbag"],
-    scenes: "Every arrival at the office, when coat and bag land on Andy's desk."
+    scenes: "Her office arrivals run through the whole film, starting with her first entrance in the opening minutes, when Andy has just been hired and coat and bag land on the desk."
   },
   {
     id: "trinity", name: "Trinity", kind: "film",
@@ -42,7 +42,7 @@ window.MUSES = [
     colors: ["#0b0b0b", "#1e2a24", "#3a3a3a"],
     borrow: "Head-to-toe black in sleek, close-fitting materials: patent, leather and glossy jersey. Narrow oval sunglasses and a long coat create the whole silhouette.",
     pieces: ["long black patent trench coat", "slim black leather trousers", "narrow oval sunglasses", "black glossy catsuit", "black lace-up combat boots"],
-    scenes: "The opening hotel scene and the lobby scene in the long coat."
+    scenes: "The catsuit and long coat are in the opening scene, when police corner her in the hotel room. The lobby shootout is in the final act, when she and Neo storm the building to rescue Morpheus."
   },
   {
     id: "morticia-addams", name: "Morticia Addams", kind: "film",
@@ -52,7 +52,7 @@ window.MUSES = [
     colors: ["#050505", "#f3f1ee", "#7a0a14"],
     borrow: "A long, close-fitting black dress with a mermaid hem and pointed sleeves. Borrow the long column silhouette and blood-red lips for an evening party.",
     pieces: ["black mermaid maxi dress", "black chiffon bell sleeve top", "deep red matte lipstick", "black high-neck long sleeve dress"],
-    scenes: "The dinner scenes and the tango with Gomez."
+    scenes: "The family dinner scenes come early, once 'Fester' moves into the house. Her dance with Gomez in the empty ballroom, which turns into the big family party, is around the middle. (The restaurant tango is in the sequel, Addams Family Values.)"
   },
   {
     id: "mia-wallace", name: "Mia Wallace", kind: "film",
@@ -62,7 +62,7 @@ window.MUSES = [
     colors: ["#ffffff", "#000000", "#b3001b"],
     borrow: "A white shirt with rolled sleeves, slim black trousers and a sharp black bob. Simple contrast, red nails and ballet flats.",
     pieces: ["oversized white men's shirt", "black cigarette trousers with slim ankle", "black ballet flats", "red nail polish", "black bob wig with bangs"],
-    scenes: "The twist contest at Jack Rabbit Slim's."
+    scenes: "The white shirt and black trousers are her whole evening with Vincent, in the 'Vincent Vega and Marsellus Wallace's Wife' chapter in the first half. The twist contest is at Jack Rabbit Slim's, just before the overdose."
   },
   {
     id: "rachael", name: "Rachael", kind: "film",
@@ -72,7 +72,7 @@ window.MUSES = [
     colors: ["#2b1f1a", "#5b4a3a", "#1a1a1a", "#8a1c1c"],
     borrow: "Sharp 1940s shoulders on a boxy jacket with a nipped waist, worn with a tight chignon. Borrow the strong shoulder and the dark, glossy fabric texture.",
     pieces: ["jacket with strong shoulder pads and nipped waist", "cropped black fur jacket", "chocolate brown pencil skirt", "dark red lipstick", "vintage hair net or low chignon"],
-    scenes: "The first meeting in the Tyrell office and the scene at the piano."
+    scenes: "The first meeting is in the opening act, when Deckard runs the Voight-Kampff test on her at the Tyrell Corporation. The piano scene is in Deckard's apartment around the middle, after she saves him from Leon."
   },
   {
     id: "michelle-yeoh", name: "Michelle Yeoh", kind: "virkelighed",
@@ -144,7 +144,7 @@ window.MUSES = [
     colors: ["#1b2a4a", "#6b1020", "#2d1b14", "#c9b8a0"],
     borrow: "Deep jewel tones in velvet and heavy silk, with a bare shoulder or soft draping that breaks New York's stiff rules. Borrow the dark, warm glow and the soft fabrics.",
     pieces: ["deep blue velvet gown", "burgundy off-the-shoulder silk dress", "long dark velvet cape", "vintage cameo brooch", "long satin opera gloves"],
-    scenes: "The opera scene in the blue gown, and the visit to her own home with its warm interiors."
+    scenes: "The blue gown is the opening scene at the opera, where Newland first sees her in the Mingott box. The visit to her own house, with its warm interiors, follows in the first act."
   },
   {
     id: "gilda", name: "Gilda", kind: "film",
@@ -154,7 +154,7 @@ window.MUSES = [
     colors: ["#000000", "#ffffff", "#8b0000"],
     borrow: "Strapless black satin with a sharply cinched waist and long opera gloves. Borrow the gleaming satin and the big, soft wave in the hair.",
     pieces: ["strapless black satin gown", "long black opera gloves", "white draped gown", "fur stole", "dark red lipstick"],
-    scenes: "The Put the Blame on Mame number with the glove."
+    scenes: "Her full Put the Blame on Mame number, in the strapless black satin gown with the glove striptease, is in the final act, at Ballin's casino in Buenos Aires."
   },
   {
     id: "satine", name: "Satine", kind: "film",
@@ -164,7 +164,7 @@ window.MUSES = [
     colors: ["#c40233", "#000000", "#f5f5f5", "#d4af37"],
     borrow: "A corseted waist, red satin and black lace in theatrical abundance. Borrow the red backless gown and a single crystal necklace.",
     pieces: ["red satin corset gown", "black lace corset", "layered crystal necklace", "feather boa", "black tulle skirt"],
-    scenes: "The Sparkling Diamonds number and the red gown in the elephant scene."
+    scenes: "Sparkling Diamonds is her first entrance on the trapeze in the first act, the night Christian is mistaken for the Duke. The red gown is the Elephant Love Medley on the elephant rooftop later that same night."
   },
   {
     id: "joan-holloway", name: "Joan Holloway", kind: "film",
@@ -174,7 +174,7 @@ window.MUSES = [
     colors: ["#2e7d6b", "#c0392b", "#7b3f8c", "#d4af37"],
     borrow: "Fitted pencil dresses in saturated jewel tones with a cinched waist and a gold pen worn as a necklace. Borrow the deep V-necks and the snug hip line.",
     pieces: ["fitted bottle green pencil dress", "purple wrap bodice dress", "gold pen pendant necklace", "pointed toe pumps", "cropped wrap cardigan"],
-    scenes: "Seasons 1-3 at the Sterling Cooper office."
+    scenes: "Seasons 1-3, from the pilot onwards, running the secretaries at the Sterling Cooper office. The fitted pencil dresses are her everyday office uniform throughout these seasons."
   },
   {
     id: "cecilia-tallis", name: "Cecilia Tallis", kind: "film",
@@ -184,7 +184,7 @@ window.MUSES = [
     colors: ["#1f7a4c", "#e8d8c0", "#6f8f72", "#c8a07a"],
     borrow: "The slim, bias-cut emerald silk with thin straps and a low back. Borrow the bias cut and the light, fluid silk for a party.",
     pieces: ["emerald green bias cut silk dress", "satin slip dress with thin straps", "cream silk summer dress", "delicate pearl bracelet", "satin kitten heels"],
-    scenes: "The dinner scene and the library in the green dress."
+    scenes: "The pale slip dress is the fountain scene with Robbie in the first act. She changes into the green dress for the evening: the library scene with Robbie comes just before the family dinner, about a third into the film."
   },
   {
     id: "rose-dewitt-bukater", name: "Rose DeWitt Bukater", kind: "film",
@@ -194,7 +194,7 @@ window.MUSES = [
     colors: ["#5a2d5c", "#e9dcc9", "#8b1a1a", "#1c1c1c"],
     borrow: "Empire lines, long flowing skirts and wide-brimmed hats. Borrow the sheer layers and the high waist, ideally with lace or sequin details.",
     pieces: ["large wide brim hat", "long empire waist gown", "red and black sequin evening gown", "light cream chiffon blouse", "purple striped tailored jacket"],
-    scenes: "Boarding the ship, dinner in the black and red gown, and the scene in the car."
+    scenes: "The striped suit and big hat are boarding the ship in Southampton at the start of the 1912 story. The red and black gown is the night she runs to the stern to jump, early in the voyage, and the beaded black gown is the first-class dinner Jack attends the next evening. The car scene is in the cargo hold, the night of the iceberg."
   },
   {
     id: "sophia-loren", name: "Sophia Loren", kind: "virkelighed",
@@ -276,7 +276,7 @@ window.MUSES = [
     colors: ["#8fbfa8", "#f5f2ea", "#1d1d1d", "#d7c8a8"],
     borrow: "A small waist, a full skirt and carefully matched accessories: a mint green suit with a soft white blouse and pearls. Borrow the whole picture, where bag, gloves and shoes all talk to each other.",
     pieces: ["mint green skirt suit with nipped-in jacket", "black and white dress with full tulle skirt", "floral embroidered chiffon dress", "single strand pearl necklace", "small hard-shell overnight case"],
-    scenes: "Her first entrance in the black and white dress, the mint green suit and the green negligee."
+    scenes: "The black and white dress is her first entrance in the first act, waking Jeff with a kiss. The pale green suit is the evening she arrives with the small overnight case, around the middle, and she changes into the negligee after Doyle leaves."
   },
   {
     id: "carol-aird", name: "Carol Aird", kind: "film",
@@ -286,7 +286,7 @@ window.MUSES = [
     colors: ["#8b6b4a", "#c49a6c", "#8e1f1f", "#d9cbb5"],
     borrow: "A long mink or camel coat, a scarf over the hair and a red lip with matching nails. Borrow the muted brown, camel and grey with one red break.",
     pieces: ["long mink or faux fur coat", "red silk headscarf", "belted camel dress", "cognac leather gloves", "red nail polish"],
-    scenes: "The first meeting in the department store and the road trip across the country."
+    scenes: "The fur coat is the first meeting at the Frankenberg's toy counter at Christmas, in the opening act. The road trip west with Therese takes up the second half of the film."
   },
   {
     id: "catherine-banning", name: "Catherine Banning", kind: "film",
@@ -296,7 +296,7 @@ window.MUSES = [
     colors: ["#000000", "#c8b49a", "#f5f2ea", "#6e5b49"],
     borrow: "A self-assured insurance investigator in sharp suits, camel wool and a sheer black dress for the ball. Borrow the tailored professionalism with a hint of controlled daring.",
     pieces: ["camel wool coat", "sheer black sequin evening dress", "light blazer with slim lapels", "cognac leather handbag", "elegant men's style watch"],
-    scenes: "Her arrival at the museum and the ball in the black dress."
+    scenes: "She arrives at the Metropolitan Museum in the first act, as the insurance investigator after the Monet theft. The sheer black dress is the black and white ball around the middle, when she dances with Crown."
   },
   {
     id: "holly-golightly", name: "Holly Golightly", kind: "film",
@@ -306,7 +306,7 @@ window.MUSES = [
     colors: ["#000000", "#ffffff", "#f28c28"],
     borrow: "The little black dress with layered pearls, big sunglasses and long gloves. Borrow the clean line and the simplicity.",
     pieces: ["long black column dress", "multi-strand pearl necklace", "oversized tortoiseshell sunglasses", "orange coat with wide collar", "long black satin gloves"],
-    scenes: "The opening scene outside Tiffany's and the party in the apartment."
+    scenes: "The black column dress, pearls and sunglasses are the opening scene, breakfast outside Tiffany's at dawn. The crowded cocktail party in her apartment follows in the first half."
   },
   {
     id: "ilsa-lund", name: "Ilsa Lund", kind: "film",
@@ -316,7 +316,7 @@ window.MUSES = [
     colors: ["#e8e3dc", "#8e8a86", "#2f3a4f"],
     borrow: "Pale suits with a soft drape, a single pearl at the ear and a wide-brimmed hat. Borrow the muted, dusty shades and the calm line.",
     pieces: ["white suit with soft shoulders", "wide brim felt hat", "light grey trench coat", "pearl stud earrings", "silk bow blouse"],
-    scenes: "The Paris flashbacks and the airport scene."
+    scenes: "The white suit is her first entrance at Rick's Café in the first act. The Paris flashbacks come right after, the night she returns to the bar. The hat and suit are the airport farewell at the very end."
   },
   {
     id: "betty-draper", name: "Betty Draper", kind: "film",
@@ -326,7 +326,7 @@ window.MUSES = [
     colors: ["#aed6f1", "#f9e79f", "#fadbd8", "#ffffff"],
     borrow: "Full 1950s skirts with a small waist in light pastels and matching gloves. Borrow the neat coordination and the clean, light colours.",
     pieces: ["light blue full skirt dress", "pastel yellow twinset", "short white gloves", "pearl earrings", "boat neck dress"],
-    scenes: "Seasons 1-2 in suburban Ossining."
+    scenes: "Seasons 1-2, at home in suburban Ossining, at parties and on outings with Don. The full-skirted dresses are her everyday look in these seasons."
   },
   {
     id: "melanie-daniels", name: "Melanie Daniels", kind: "film",
@@ -336,7 +336,7 @@ window.MUSES = [
     colors: ["#a8a77a", "#6e7046", "#e8dcc4", "#3c3c2e"],
     borrow: "The olive green wool suit with a slim skirt and short jacket. Borrow a single earthy suit worn with simple pumps and a small bag.",
     pieces: ["olive green wool skirt suit", "cream silk blouse", "small black shoulder bag", "light brown fur stole", "sleek French twist updo"],
-    scenes: "The whole film, especially the trip to Bodega Bay."
+    scenes: "She wears the green suit through almost the whole film, from the opening pet shop scene in San Francisco to the drive and boat trip to Bodega Bay to deliver the lovebirds."
   },
   {
     id: "madeleine-elster", name: "Madeleine Elster", kind: "film",
@@ -346,7 +346,7 @@ window.MUSES = [
     colors: ["#9ea3a6", "#ffffff", "#2f4f4f", "#e8e6e3"],
     borrow: "The grey wool suit with soft shoulders and hair swept up in a spiral. Borrow the monochrome grey with white gloves.",
     pieces: ["grey wool skirt suit with soft shoulders", "white coat with large collar", "French twist updo", "white gloves", "black cocktail dress with green stole"],
-    scenes: "Ernie's restaurant and the museum scene."
+    scenes: "The black dress with the green stole is the first sighting at Ernie's restaurant in the first act. The grey suit is the museum scene at the Legion of Honor, before Carlotta's portrait, while Scottie is tailing her."
   },
   {
     id: "grace-kelly", name: "Grace Kelly", kind: "virkelighed",
@@ -428,7 +428,7 @@ window.MUSES = [
     colors: ["#c8b08a", "#6b5a3e", "#f1e8d6", "#8a4b2a"],
     borrow: "Linen blouses, long light skirts and khaki expedition pieces. Borrow high-waisted linen and a soft blouse with a tie detail.",
     pieces: ["high-waisted khaki shorts", "cream linen blouse", "long light sand skirt", "brown leather boots", "sheer black dress with belt"],
-    scenes: "The library in Cairo and the expedition to Hamunaptra."
+    scenes: "The library in Cairo is the opening act, where she topples the bookshelves. The khaki and linen looks are the expedition to Hamunaptra, from the boat trip up the Nile to the dig around the middle."
   },
   {
     id: "elizabeth-bennet", name: "Elizabeth Bennet", kind: "film",
@@ -438,7 +438,7 @@ window.MUSES = [
     colors: ["#c9b89a", "#8a7b62", "#f2ead9", "#5c6b4a"],
     borrow: "Loose cotton empire dresses, a knitted shawl and boots made for walking through mud. Borrow the earthy layers and the carefree ease.",
     pieces: ["cotton empire waist dress", "oatmeal knitted shawl", "brown lace-up boots", "long wool coat", "small neck scarf"],
-    scenes: "The walk to Netherfield and the dawn scene in the field."
+    scenes: "The muddy walk to Netherfield is in the first act, when Jane falls ill there. The dawn scene in the field, nightdress and long coat, is near the end, when Darcy comes to her after Lady Catherine's visit."
   },
   {
     id: "marge-sherwood", name: "Marge Sherwood", kind: "film",
@@ -448,7 +448,7 @@ window.MUSES = [
     colors: ["#f3e9d2", "#c8a96b", "#7fa7c9", "#e9d4c4"],
     borrow: "Riviera style: a bikini top with a check skirt, a cardigan over the shoulders, sandals and tortoiseshell sunglasses. Borrow the light, effortless summer ease.",
     pieces: ["white cotton shirt tied at the waist", "gingham midi skirt", "cardigan draped over the shoulders", "tortoiseshell cat eye sunglasses", "flat leather sandals"],
-    scenes: "The Mongibello scenes by the sea and at the café."
+    scenes: "The seaside outfits are the Mongibello scenes in the first half, when Tom first joins Dickie and Marge on the beach, at the café and in the village."
   },
   {
     id: "karen-blixen", name: "Karen Blixen", kind: "film",
@@ -458,7 +458,7 @@ window.MUSES = [
     colors: ["#c9b28a", "#8b7355", "#f4efe3", "#5c4033"],
     borrow: "Safari layers in linen and cotton, a belt at the waist and a soft felt hat. Borrow the calm earth palette and the shirt blouses.",
     pieces: ["linen safari shirt", "long khaki skirt", "brown felt hat", "cognac leather belt", "cream lace blouse"],
-    scenes: "The farm in Ngong and the flight over the landscape."
+    scenes: "The safari shirts and khaki skirts are her life on the farm in Ngong, the core of the film. The flight over the landscape is in the second half, when Denys takes her up in his plane."
   },
   {
     id: "jo-march", name: "Jo March", kind: "film",
@@ -468,7 +468,7 @@ window.MUSES = [
     colors: ["#8b3a2b", "#4a5d23", "#c49a6c", "#2f3e4e"],
     borrow: "Menswear-inspired waistcoats, loose shirts and mixed layers in warm, dark colours. Borrow the waistcoat and a patterned jacket mixed into loose layers.",
     pieces: ["tweed waistcoat", "loose white cotton shirt", "rust brown wool jacket", "long brown skirt", "loosely knotted scarf"],
-    scenes: "The winter scenes in Concord and the New York publishing office."
+    scenes: "The film jumps between two timelines: the New York publishing office opens the film and returns at the very end. The Concord winter scenes, around Christmas, are the earlier flashback timeline, throughout the film."
   },
   {
     id: "marion-ravenwood", name: "Marion Ravenwood", kind: "film",
@@ -478,7 +478,7 @@ window.MUSES = [
     colors: ["#c6a77a", "#f2efe2", "#7b4a2a", "#a0522d"],
     borrow: "High-waisted trousers, a white shirt with rolled sleeves and a practical belt. Borrow the adventurer's informality.",
     pieces: ["high-waisted khaki trousers", "loose white shirt", "brown leather belt", "flat lace-up boots", "light white cotton dress"],
-    scenes: "The bar in Nepal and the Cairo scenes."
+    scenes: "The bar in Nepal is her first appearance in the first act, the drinking contest and the fire. The Cairo scenes follow around the middle. The white dress is the scene in Belloq's tent at the dig site."
   },
   {
     id: "jane-birkin", name: "Jane Birkin", kind: "virkelighed",
@@ -560,7 +560,7 @@ window.MUSES = [
     colors: ["#c8b8a0", "#8b8b7a", "#3d3d3d", "#f2ead9"],
     borrow: "Menswear-inspired layers: a white shirt, tie, waistcoat and wide trousers with a hat. Borrow the quirky, playful masculinity.",
     pieces: ["wide leg khaki trousers", "loosely knotted tie", "men's waistcoat", "bowler hat", "oversized white shirt"],
-    scenes: "The tennis scene and all the everyday outfits in New York."
+    scenes: "Her signature tie, waistcoat and trousers are the tennis scene and 'la-di-da' meeting with Alvy in the first act. The everyday New York outfits follow through their relationship in the middle of the film."
   },
   {
     id: "margot-tenenbaum", name: "Margot Tenenbaum", kind: "film",
@@ -570,7 +570,7 @@ window.MUSES = [
     colors: ["#b5815a", "#d23c3c", "#3c3a37", "#f4e7c6"],
     borrow: "A fur coat, a striped polo dress, heavy eyeliner and a single hair clip. Borrow the striped dress and the bold eyeliner.",
     pieces: ["striped polo dress", "long camel fur coat", "red hair clip", "Hermes-style leather bag", "leather loafers"],
-    scenes: "Stepping off the bus and the bathtub scenes."
+    scenes: "Stepping off the Green Line bus in slow motion is the moment Richie meets her at the harbour, in the first half. The bathtub scenes are at home with Raleigh, watching TV and smoking."
   },
   {
     id: "patricia-franchini", name: "Patricia Franchini", kind: "film",
@@ -580,7 +580,7 @@ window.MUSES = [
     colors: ["#ffffff", "#1d2a44", "#c6d3e0"],
     borrow: "A short pixie, a striped top, cigarette trousers and ballet flats. Borrow the French combination of stripes and slim trousers.",
     pieces: ["printed slogan T-shirt", "striped boat neck top", "cigarette trousers", "ballet flats", "pixie haircut"],
-    scenes: "The Champs-Élysées scene in the NEW YORK HERALD TRIBUNE T-shirt."
+    scenes: "The NEW YORK HERALD TRIBUNE T-shirt is early in the film, when Michel finds her selling papers on the Champs-Élysées. The striped top comes in the long scene in her Paris hotel room around the middle."
   },
   {
     id: "mathilda", name: "Mathilda", kind: "film",
@@ -590,7 +590,7 @@ window.MUSES = [
     colors: ["#5a3e2b", "#1c1c1c", "#c18b5f"],
     borrow: "A bomber jacket, a choker and a bob with a short fringe. Borrow the mix of tough and young.",
     pieces: ["brown bomber jacket", "black velvet choker", "bob with short bangs", "knit sweater", "lace-up boots"],
-    scenes: "The stairwell and the apartment."
+    scenes: "The stairwell is the opening act, where she first meets Léon outside her family's apartment. The bomber jacket and choker are worn across the middle, while she lives with Léon and learns from him."
   },
   {
     id: "audrey-hepburn", name: "Audrey Hepburn", kind: "virkelighed",
@@ -682,7 +682,7 @@ window.MUSES = [
     colors: ["#9b1b30", "#2f5233", "#d4a373"],
     borrow: "Red and green in soft layers: a cardigan over a little dress, a short blunt fringe and Mary Janes. Borrow the warm red and green pairing, worn like a slightly old-fashioned schoolgirl.",
     pieces: ["red cropped cardigan", "green A-line skirt", "burgundy Mary Jane shoes", "short blunt bangs", "dark floral print dress"],
-    scenes: "The whole film in Montmartre, especially the café and the photo booth hunt."
+    scenes: "Her look runs through the whole film in Montmartre. The Café des Deux Moulins, where she works, appears from the first act. The photo booth album hunt with Nino runs through the middle and second half."
   },
   {
     id: "cher-horowitz", name: "Cher Horowitz", kind: "film",
@@ -692,7 +692,7 @@ window.MUSES = [
     colors: ["#f4d03f", "#000000", "#ffffff", "#f7c6d9"],
     borrow: "The yellow plaid blazer and mini skirt set with over-the-knee socks, plus a little white slip dress for going out. Borrow matching two-piece sets, a skinny headband and a tiny shoulder bag.",
     pieces: ["yellow plaid blazer and mini skirt set", "white over-the-knee socks", "white mini slip dress", "pink fluffy pen", "mini shoulder bag", "skinny headband"],
-    scenes: "The opening scene in the yellow plaid set, and the white Calvin Klein dress before the party."
+    scenes: "The yellow plaid set is the opening, getting ready and driving to school. The white Calvin Klein dress is before the party in the Valley, when her dad asks 'What is that?', in the first half."
   },
   {
     id: "rosemary-woodhouse", name: "Rosemary Woodhouse", kind: "film",
@@ -702,7 +702,7 @@ window.MUSES = [
     colors: ["#f9e79f", "#aed6f1", "#fadbd8", "#ffffff"],
     borrow: "Pastel babydoll and smock dresses with Peter Pan collars, worn with a cropped pixie and flat shoes. Borrow the short A-line dress and the little collar.",
     pieces: ["pastel babydoll dress with Peter Pan collar", "yellow smock mini dress", "pale blue A-line dress", "pixie haircut", "low heel Mary Janes"],
-    scenes: "Painting the apartment in the Bramford and the phone booth scene."
+    scenes: "Painting and decorating the Bramford apartment is in the first act, right after the move-in. The phone booth scene is in the final act, when she calls Dr. Hill for help."
   },
   {
     id: "princess-ann", name: "Princess Ann", kind: "film",
@@ -712,7 +712,7 @@ window.MUSES = [
     colors: ["#f5f5f5", "#d9c7a6", "#8fa1b3"],
     borrow: "A white blouse with rolled sleeves, a neckerchief, a wide belt and a full midi skirt. Borrow the simple outfit and the freshly cropped hair.",
     pieces: ["white blouse with rolled sleeves", "small neck scarf", "wide waist belt", "full midi skirt", "flat sandals"],
-    scenes: "The Vespa ride through Rome and the haircut scene."
+    scenes: "The haircut scene is in the first act, the morning after she escapes the embassy. The Vespa ride through Rome with Joe follows straight after, around the middle of her day off."
   },
   {
     id: "baby-houseman", name: "Frances 'Baby' Houseman", kind: "film",
@@ -722,7 +722,7 @@ window.MUSES = [
     colors: ["#f8c8dc", "#ffffff", "#c8e6c9"],
     borrow: "High-waisted denim shorts, cropped tops, a white shirt knotted at the waist and canvas sneakers, then a light pink chiffon dress for the big night. Borrow the easy summer camp pieces.",
     pieces: ["high-waisted denim shorts", "cropped knit top", "white canvas sneakers", "pale pink chiffon swing dress", "white shirt knotted at the waist"],
-    scenes: "The dance lessons, the lift in the lake and the final dance in pink."
+    scenes: "The dance lessons with Johnny run through the middle of the film. The lift in the lake is in the rehearsal montage before the Sheldrake show. The pink dress is the final dance at the end-of-season show."
   },
   {
     id: "sandy-olsson", name: "Sandy Olsson", kind: "film",
@@ -732,7 +732,7 @@ window.MUSES = [
     colors: ["#ffffff", "#f8c8dc", "#ffe4b5", "#000000"],
     borrow: "Pastel cardigans buttoned over full circle skirts, a ponytail with a ribbon and saddle shoes, then the black off-the-shoulder top and leather jacket for the finale. Borrow the sweet 1950s silhouette or the late switch to black.",
     pieces: ["pastel button-up cardigan", "full circle skirt", "saddle oxford shoes", "hair ribbon for a ponytail", "black off-the-shoulder top", "cropped black leather jacket"],
-    scenes: "The Summer Nights scenes, the school dance and the final transformation in black."
+    scenes: "The cardigans and circle skirts are the Summer Nights number in the first act and the school dance contest in the final act. The black transformation is the ending at the carnival, for You're the One That I Want."
   },
   {
     id: "blair-waldorf", name: "Blair Waldorf", kind: "film",
@@ -742,7 +742,7 @@ window.MUSES = [
     colors: ["#1f3a93", "#c0392b", "#ffffff", "#000000"],
     borrow: "The Upper East Side twist on a school uniform: navy blazer, pleated plaid skirt and colourful tights, crowned with a padded or jewelled headband. Borrow the headband, the bow details and the ladylike structure of a cropped coat over a full skirt.",
     pieces: ["padded velvet headband", "jewelled statement headband", "navy and green plaid pleated skirt", "navy blazer with crest", "jewel-toned opaque tights", "cropped coat with bow detail", "patent Mary Jane pumps"],
-    scenes: "Seasons 1-2 at Constance Billard, especially lunch on the steps of the Met."
+    scenes: "Seasons 1-2 at Constance Billard, from the pilot onwards. Her lunch court on the steps of the Met is a recurring scene in both seasons, with the headbands and plaid uniform."
   },
   {
     id: "cecile-bonjour-tristesse", name: "Cécile", kind: "film",
@@ -752,7 +752,7 @@ window.MUSES = [
     colors: ["#f2c14e", "#ffffff", "#2a9d8f", "#e76f51"],
     borrow: "Riviera holiday clothes worn barefoot: a men's shirt knotted over high-waisted shorts, striped tops and bright swimsuits, always with the cropped pixie. Borrow the sporty summer pieces in sunny yellow, coral and sea green.",
     pieces: ["men's shirt knotted at the waist", "white high-waisted shorts", "striped boat neck sailor top", "coral one-piece swimsuit", "flat leather sandals", "pixie haircut"],
-    scenes: "The Technicolor Riviera scenes at the villa and on the beach."
+    scenes: "The summer looks are the colour flashbacks to the villa on the Riviera, which make up most of the film. The beach scenes come early, before Anne arrives at the villa."
   },
   {
     id: "marie-antoinette", name: "Marie Antoinette", kind: "film",
@@ -762,7 +762,7 @@ window.MUSES = [
     colors: ["#f7c6d9", "#b8e0d2", "#fff1c1", "#e3d0ff"],
     borrow: "Macaron pastels in silk taffeta, ribbons and ruffles at court, then loose white muslin and straw hats at the Petit Trianon. Borrow one pastel silk piece with a bow, or the soft white farm-girl dress.",
     pieces: ["pastel silk taffeta dress with bows", "ribbon-trimmed satin heels", "white muslin smock dress", "wide straw hat with silk ribbon", "pearl drop earrings", "feather hair clip"],
-    scenes: "The I Want Candy shopping montage and the summer days at the Petit Trianon."
+    scenes: "The I Want Candy shopping montage is around the middle, when she throws herself into fashion and parties. The muslin dresses and straw hats are the Petit Trianon scenes in the later part of the film."
   },
   {
     id: "brigitte-bardot", name: "Brigitte Bardot", kind: "virkelighed",
@@ -834,7 +834,7 @@ window.MUSES = [
     colors: ["#f8f4ec", "#e6d9f0", "#c9d6df", "#f3e3c3"],
     borrow: "Pale, sheer chiffon dresses with a dropped waist and pearl embroidery, a small cloche and long strands of pearls, then crystal fringing at night. Borrow the light, floating ease and the soft lilac tones.",
     pieces: ["lavender chiffon tea dress with dropped waist", "beaded Art Deco headpiece", "long pearl strands", "lilac cloche hat", "crystal embellished flapper gown", "cream satin slip dress"],
-    scenes: "The first meeting in the white drawing room, tea at Nick's cottage and the party at Gatsby's mansion."
+    scenes: "The cream look is the first meeting in the white drawing room in the opening act. The lavender dress is tea at Nick's cottage, when she meets Gatsby again around the middle. The party at Gatsby's mansion follows."
   },
   {
     id: "galadriel", name: "Galadriel", kind: "film",
@@ -844,7 +844,7 @@ window.MUSES = [
     colors: ["#f5f5f5", "#e0e6eb", "#c0c0c0"],
     borrow: "Long ivory silk that pools on the floor, sheer overlays and trumpet sleeves, with a fine silver circlet in loose waves. Borrow the pale silver tones, the long unbroken line and one delicate piece of silver jewellery.",
     pieces: ["ivory silk gown with trumpet sleeves", "pale grey chiffon overlay dress", "delicate silver hair circlet", "long hooded white cloak", "moonstone ring"],
-    scenes: "Lothlórien, the Mirror of Galadriel and the farewell gift-giving."
+    scenes: "She appears in the second half of The Fellowship of the Ring, when the Fellowship reaches Lothlórien after Moria, including the Mirror scene with Frodo. The full gift-giving farewell is in the extended edition."
   },
   {
     id: "arwen", name: "Arwen", kind: "film",
@@ -854,7 +854,7 @@ window.MUSES = [
     colors: ["#2c3e50", "#8e44ad", "#c0c0c0"],
     borrow: "Velvet in deep blue-violet and slate, sweeping trumpet sleeves and a single silver pendant, or a pale grey chiffon gown for softer moments. Borrow the velvet, the long fitted silhouette and the Evenstar-like pendant.",
     pieces: ["deep purple velvet gown with long sleeves", "pale grey chiffon maxi dress", "silver star pendant necklace", "dark velvet hooded cloak", "fine silver hair vine"],
-    scenes: "The bridge in Rivendell with Aragorn, the ride to the ford and the coronation in Minas Tirith."
+    scenes: "The ride to the ford is in the first act of The Fellowship of the Ring, rescuing Frodo. The bridge in Rivendell with Aragorn follows in the same film. The coronation in Minas Tirith is the end of The Return of the King."
   },
   {
     id: "glinda", name: "Glinda", kind: "film",
@@ -864,7 +864,7 @@ window.MUSES = [
     colors: ["#f8c8dc", "#ffffff", "#ffe4b5"],
     borrow: "Pink on pink: tiered tulle, bows, ruffled collars and a sparkly tiara, with a cropped pink tweed jacket for daytime at Shiz. Borrow a ballet pink piece with a bow and one touch of silver glitter.",
     pieces: ["pastel pink tulle ball gown", "pink bow hair clips", "sparkling tiara", "cropped pink tweed jacket", "pale pink ruffled collar blouse", "glitter Mary Jane pumps"],
-    scenes: "The bubble arrival in Munchkinland, the Popular dorm scene and the Ozdust Ballroom."
+    scenes: "The bubble arrival in Munchkinland is the opening scene. The Ozdust Ballroom comes around the middle, and the Popular dorm scene follows right after, as she and Elphaba become friends."
   },
   {
     id: "cinderella-2015", name: "Cinderella (Ella)", kind: "film",
@@ -874,7 +874,7 @@ window.MUSES = [
     colors: ["#b3d9ff", "#ffffff", "#f2e6ff"],
     borrow: "Layer upon layer of ice-blue chiffon with tiny butterflies, glass-like slippers, and pale floral cotton for everyday. Borrow the soft blue, a fitted bodice over a full skirt and a little sparkle.",
     pieces: ["ice blue layered chiffon ball gown", "crystal embellished heels", "butterfly hair clips", "pale floral cotton day dress", "embroidered organza dress", "satin ribbon sash"],
-    scenes: "The royal ball, the first meeting with the prince in the forest and the wedding."
+    scenes: "The meeting with the prince in the forest is in the first act. The blue ball gown is the royal ball around the middle, after the fairy godmother's transformation. The wedding is the ending."
   },
   {
     id: "juliet-1996", name: "Juliet Capulet", kind: "film",
@@ -884,7 +884,7 @@ window.MUSES = [
     colors: ["#ffffff", "#f8f4ec", "#e6e6e6"],
     borrow: "A simple white 1990s dress with feathered angel wings and a fresh, bare face. Borrow white cotton and silk in soft shapes, with loose hair and almost no jewellery.",
     pieces: ["white fitted bodice midi dress", "feather angel wings", "simple white silk slip dress", "white cotton nightdress", "fresh dewy makeup"],
-    scenes: "The Capulet costume ball and the fish tank meeting, and the secret wedding."
+    scenes: "The angel wings are the Capulet costume ball in the first act, where she meets Romeo through the fish tank. The secret wedding in the church comes around the middle."
   },
   {
     id: "emma-woodhouse", name: "Emma Woodhouse", kind: "film",
@@ -894,7 +894,7 @@ window.MUSES = [
     colors: ["#fff1c1", "#f8c8dc", "#b8e0d2"],
     borrow: "Sugared-almond Regency dressing: empire-waist gowns with puff sleeves, cropped spencer jackets in contrasting colours, ruffled high collars and bonnets. Borrow the pastels, a frilled collar and the neat cropped jacket.",
     pieces: ["pastel yellow empire waist dress with puff sleeves", "cropped spencer jacket", "high ruffled collar blouse", "straw bonnet with ribbon", "satin ballet slippers", "pearl drop earrings"],
-    scenes: "The picnic at Box Hill, the ball and the walks through Highbury."
+    scenes: "The walks through Highbury run through the whole film. The ball at the Crown Inn is in the second half, and the picnic at Box Hill, where she insults Miss Bates, is in the final act."
   },
   {
     id: "lucy-honeychurch", name: "Lucy Honeychurch", kind: "film",
@@ -904,7 +904,7 @@ window.MUSES = [
     colors: ["#ffffff", "#e8e0d0", "#c9d6df"],
     borrow: "Edwardian summer whites: high-necked lace blouses, long pale skirts with a belted waist and a straw boater. Borrow the airy white lace and the soft, upswept hair.",
     pieces: ["white high neck lace blouse", "long pale linen skirt", "straw boater hat", "lace parasol", "white Edwardian cotton dress", "thin leather belt"],
-    scenes: "Florence and the kiss in the field of violets above Fiesole."
+    scenes: "Florence is the first half of the film, starting at the Pension Bertolini. The kiss in the field of violets is on the carriage outing to Fiesole, near the end of the Florence section."
   },
   {
     id: "nicole-kidman", name: "Nicole Kidman", kind: "virkelighed",

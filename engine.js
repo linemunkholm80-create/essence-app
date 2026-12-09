@@ -111,9 +111,10 @@
     for (const m of out) { const key = m.cutK + m.fabK; if (used.has(key + m.cat) || res.filter(r => r.cutK + r.fabK === key).length >= 2) continue; used.add(key + m.cat); res.push(m); if (res.length >= n) break; }
     return res.map((m, i) => { const c = colors.length ? colors[(i * 5 + 3) % colors.length] : null; return { ...m, color: c, query: (c ? c.n.toLowerCase() + ' ' : '') + m.q }; });
   }
-  function shopLinks(q) {
+  function shopLinks(q, all) {
     const e = encodeURIComponent(q);
-    return [
+    let mine = null; try { mine = JSON.parse(localStorage.getItem('stil.shops') || 'null'); } catch (_) {}
+    const list = [
       ['Zalando', 'https://www.zalando.co.uk/catalog/?q=' + e],
       ['ASOS', 'https://www.asos.com/search/?q=' + e],
       ['Mango', 'https://shop.mango.com/gb/en/search?q=' + e],
@@ -125,6 +126,7 @@
       ['eBay', 'https://www.ebay.com/sch/i.html?_nkw=' + e],
       ['Google', 'https://www.google.com/search?tbm=shop&q=' + e]
     ];
+    return all || !mine || !mine.length ? list : list.filter(([n]) => mine.includes(n));
   }
 
   // ---------- muses ----------

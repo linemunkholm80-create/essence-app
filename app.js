@@ -290,7 +290,7 @@ V.find = () => {
 function jewelRole(p) { return p >= 35 ? 'Your everyday base' : p >= 20 ? 'One statement piece' : p >= 10 ? 'One piece in the outfit' : 'A tiny touch'; }
 function jewelView() {
   const J = window.JEWELLERY || {}, f = EN.formula(st.me).filter(x => J[x.k]), se = EN.season(st.me.season), g = EN.gemsFor(st.me), av = EN.avoids(st.me).filter(x => J[x.k]);
-  const link = q => `<div class="links">${EN.jewelLinks(q).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>`;
+  const link = q => `<div class="links shop">${EN.jewelLinks(q).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>`;
   return `<div class="card shops"><b>Antique and vintage jewellery</b><p class="mute" style="margin:4px 0 10px">Each search idea below opens in these shops too.</p><div class="row"><a class="btn small" href="https://oldmineshop.com" target="_blank" rel="noopener">Oldmine</a><a class="btn small ghost" href="https://nextminejewelry.com" target="_blank" rel="noopener">Nextmine Jewelry</a></div></div>
   <p class="mute">Worked out from your essences (style, scale, shape) and ${esc(se?.name || 'your colour season')} (metals and stones). Jewellery is often where the smaller essences live.</p>
   <h2>Your jewellery formula</h2>
@@ -313,22 +313,24 @@ function wordsView() {
   ${res.map(r => `<div class="card"><div class="row between"><h3 style="margin:0">${esc(r.word.w)}</h3><button class="btn small ghost" data-wrm="${esc(r.word.w)}" aria-label="Remove ${esc(r.word.w)}">Remove</button></div>
     <div class="row" style="gap:6px;margin:6px 0">${r.own.map(o => `<span class="tag" style="--c:${essColor(o.k)}">${essName(o.k)}${o.p ? ' · you ' + o.p + ' %' : ' · not yours'}</span>`).join('')}</div>
     <div class="vl ${lab[r.status][0]}"><b>${lab[r.status][1]}</b></div><p><b>Your version:</b> ${esc(r.yours)}</p>
-    <div class="links">${EN.shopLinks(r.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('')}
+    <div class="links shop">${EN.shopLinks(r.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('')}
   <p><button class="btn ghost small" id="wclr">Clear all words</button></p>` : ''}
   <h2>Or pick words</h2>${groups.map(([k, t]) => `<h3 style="margin:12px 0 4px">${t}</h3><div class="chips" style="flex-wrap:wrap">${(window.STYLE_WORDS || []).filter(w => w.k === k).map(w => `<button class="chip${(st.me.words || []).includes(w.w) ? ' on' : ''}" data-word="${esc(w.w)}">${esc(w.w)}</button>`).join('')}</div>`).join('')}`;
 }
 function mixBarFn(m) { return mixBar(m, true); }
+function myShops() { try { return JSON.parse(localStorage.getItem('stil.shops') || '[]'); } catch (_) { return []; } }
 function findClothes() {
   const f = st.find, mine = EN.formula(st.me);
   const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 }), mx = f.ess ? [] : EN.mixes(st.me, { cat: f.cat });
   return `<h1>Find clothes</h1><p class="mute">Suggestions worked out from your essences and ${esc(EN.season(st.me.season)?.name || 'your season')}. Tap a shop under Shop the style to search for the piece: new, vintage and second hand.</p>
+  <details class="why"><summary>My shops</summary><p class="mute">Pick the shops you want links to. None picked means all.</p><div class="chips" style="flex-wrap:wrap">${EN.shopLinks('', true).map(([n]) => `<button class="chip${myShops().includes(n) ? ' on' : ''}" data-shop="${esc(n)}">${esc(n)}</button>`).join('')}</div></details>
   <div class="chips">${['', ...CATS].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
   <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span>
-  <div class="links">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wish="${i}">+ Wishlist</a></div></div></div>`).join('') : '<p class="empty">No suggestions for that combination. Try another type.</p>'}</div>
+  <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wish="${i}">+ Wishlist</a></div></div></div>`).join('') : '<p class="empty">No suggestions for that combination. Try another type.</p>'}</div>
   ${mx.length ? `<h2>One piece, two essences</h2><p class="mute">The cut from one of your essences, the fabric from another.</p><div class="card">${mx.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.cutK)}">${essName(s.cutK)} cut</span> <span class="tag" style="--c:${essColor(s.fabK)}">${essName(s.fabK)} fabric</span>
-  <div class="links">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wishm="${i}">+ Wishlist</a></div></div></div>`).join('')}</div>` : ''}
-  <h2>Search yourself</h2><div class="card"><label class="f" for="q">What are you looking for?</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><div class="links" id="ql"></div></div>`;
+  <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wishm="${i}">+ Wishlist</a></div></div></div>`).join('')}</div>` : ''}
+  <h2>Search yourself</h2><div class="card"><label class="f" for="q">What are you looking for?</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><div class="links shop" id="ql"></div></div>`;
 }
 V.findMount = v => {
   $$('[data-ft]', v).forEach(b => b.onclick = () => { st.find.tab = b.dataset.ft; render(); });
@@ -341,6 +343,7 @@ V.findMount = v => {
     return;
   }
   if (st.find.tab === 'jewel') return;
+  $$('[data-shop]', v).forEach(b => b.onclick = () => { const s = new Set(myShops()); s.has(b.dataset.shop) ? s.delete(b.dataset.shop) : s.add(b.dataset.shop); localStorage.setItem('stil.shops', JSON.stringify([...s])); const y = scrollY; render(); scrollTo(0, y); const d = $('details.why', $('#view')); if (d) d.open = true; });
   const list = EN.suggestions(st.me, { cat: st.find.cat, ess: st.find.ess, n: 14 });
   $$('[data-cat]', v).forEach(b => b.onclick = () => { st.find.cat = b.dataset.cat; render(); });
   $$('[data-ess]', v).forEach(b => b.onclick = () => { st.find.ess = b.dataset.ess; render(); });
@@ -491,7 +494,7 @@ function museCard(x, s, saved) {
   <div style="grid-column:1/-1"><div class="row" style="gap:6px;margin:4px 0 8px">${(x.colors || []).map(c => `<span class="dot" style="--c:${esc(c)}"></span>`).join('')} ${top.map(([k, p]) => `<span class="tag" style="--c:${essColor(k)}">${essName(k)} ${p}</span>`).join(' ')}</div>
   ${matchExplain(x)}
   <p><b>Borrow:</b> ${esc(x.borrow)}</p>${x.scenes ? `<p class="mute">${esc(x.scenes)}</p>` : ''}
-  <div class="links">${(x.pieces || []).map(q => `<a href="${EN.shopLinks(q)[0][1]}" target="_blank" rel="noopener">${esc(q)}</a>`).join('')}</div>
+  <div class="links shop">${(x.pieces || []).map(q => `<a href="${EN.shopLinks(q)[0][1]}" target="_blank" rel="noopener">${esc(q)}</a>`).join('')}</div>
   <div class="links"><a href="#" data-save="${esc(x.id)}">${saved ? 'Saved, edit note' : '+ Save muse'}</a></div>
   ${note ? `<p class="mute" style="margin-top:8px">Your note: ${esc(note)}</p>` : ''}</div></div>`;
 }
