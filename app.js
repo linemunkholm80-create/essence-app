@@ -406,7 +406,7 @@ function itemEditor(item, status = 'considering') {
         it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
         readout(); upd();
         help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
-        const c = await cutAt(blob, r.point, r.box); if (c) pendingCut = c;
+        let c = await cutAt(blob, r.point, r.box); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) pendingCut = c;
       } catch (err) {
         help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
@@ -955,6 +955,19 @@ async function analyzePhoto(blob, hint) {
   if (!r.ok) throw Object.assign(new Error(j.error || 'The app could not look at the photo.'), { code: j.code });
   return j;
 }
+function clientLog(msg) { try { fetch(CHAT_API + '/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg, ua: navigator.userAgent }) }).catch(() => {}); } catch (_) {} }
+// Fallback cut-out from Claude's outline of the piece: fill the polygon, soften the edge a little.
+async function polygonCut(blob, outline) {
+  if (!Array.isArray(outline) || outline.length < 3) return null;
+  const img = await createImageBitmap(blob), k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  ctx.filter = 'blur(2px)'; ctx.beginPath(); outline.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p.x * W, p.y * H)); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.filter = 'none';
+  ctx.globalCompositeOperation = 'source-in'; ctx.drawImage(img, 0, 0, W, H); img.close();
+  const xs = outline.map(p => p.x * W), ys = outline.map(p => p.y * H), x0 = Math.max(0, Math.floor(Math.min(...xs)) - 3), y0 = Math.max(0, Math.floor(Math.min(...ys)) - 3), x1 = Math.min(W, Math.ceil(Math.max(...xs)) + 3), y1 = Math.min(H, Math.ceil(Math.max(...ys)) + 3);
+  if (x1 - x0 < 10 || y1 - y0 < 10) return null;
+  const c2 = document.createElement('canvas'); c2.width = x1 - x0; c2.height = y1 - y0; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+  return new Promise(r => c2.toBlob(r, 'image/png'));
+}
 async function cutAt(blob, pt, box) {
   if (!pt) return null;
   try {
@@ -972,10 +985,10 @@ async function cutAt(blob, pt, box) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
     return await new Promise(r => c2.toBlob(r, 'image/png'));
-  } catch (e) { console.warn('cutAt', e); return null; }
+  } catch (e) { console.warn('cutAt', e); clientLog('cutAt failed: ' + (e && (e.stack || e.message) || e)); return null; }
 }
 async function bestCutout(blob) {
-  try { const a = await aiCutout(blob); if (a) return a; } catch (e) { console.warn('ai cutout', e); }
+  try { const a = await aiCutout(blob); if (a) return a; } catch (e) { console.warn('ai cutout', e); clientLog('aiCutout failed: ' + (e && (e.stack || e.message) || e)); }
   try { return await autoCutout(blob); } catch (_) { return null; }
 }
 async function autoCutout(blob, tol = 40) {

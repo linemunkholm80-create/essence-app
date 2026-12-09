@@ -96,7 +96,7 @@ const essEnum = { type: 'string', enum: [...ESS, 'none'] };
 const num = { type: 'number' };
 const ANALYZE_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['found', 'name', 'cat', 'place', 'cut', 'fabric', 'pattern', 'mix', 'hex', 'colour', 'details', 'point', 'box', 'why'],
+  required: ['found', 'name', 'cat', 'place', 'cut', 'fabric', 'pattern', 'mix', 'hex', 'colour', 'details', 'point', 'box', 'outline', 'why'],
   properties: {
     found: { type: 'boolean', description: 'false if no clothing, shoe, bag, jewellery or accessory is visible' },
     name: { type: 'string', description: 'Short everyday English name with colour, cut and fabric, e.g. "white leather low-top sneakers", "dusty pink silk wrap blouse"' },
@@ -111,6 +111,7 @@ const ANALYZE_SCHEMA = {
     details: { type: 'integer', description: 'number of decorative details (ruffles, bows, embellishment, contrast trim); 0 for plain' },
     point: { type: 'object', additionalProperties: false, required: ['x', 'y'], properties: { x: num, y: num }, description: 'a point clearly ON the piece (not skin or background), as fractions 0-1 of image width and height' },
     box: { type: 'object', additionalProperties: false, required: ['x0', 'y0', 'x1', 'y1'], properties: { x0: num, y0: num, x1: num, y1: num }, description: 'tight bounding box of the piece (for a pair of shoes: both shoes), fractions 0-1' },
+    outline: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['x', 'y'], properties: { x: num, y: num } }, description: 'the outline of the piece as 16 to 40 points in order around its edge, fractions 0-1 of image width and height; for a pair of shoes, go around both shoes together' },
     why: { type: 'string', description: 'one or two short sentences on which details point to which essence' }
   }
 };
@@ -211,6 +212,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   if (req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Essence chat is running'); return; }
+  if (req.method === 'POST' && req.url === '/log') { try { const b = JSON.parse(await readBody(req, 5000)); console.log('client:', String(b.msg || '').slice(0, 400), '|', String(b.ua || '').slice(0, 120)); } catch (_) {} res.writeHead(204).end(); return; }
   if (req.method === 'POST' && req.url === '/analyze') { await analyze(req, res); return; }
   if (req.method === 'POST' && req.url === '/traits') { await traits(req, res); return; }
   if (req.method !== 'POST' || req.url !== '/chat') { res.writeHead(404).end(); return; }
