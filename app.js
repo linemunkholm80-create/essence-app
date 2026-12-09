@@ -1027,7 +1027,7 @@ function cutoutEditor(item) {
 }
 
 // ---------- CHAT ----------
-const CHAT_API = localStorage.getItem('stil.chatapi') || (location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://essence-chat.onrender.com');
+const CHAT_API = localStorage.getItem('stil.chatapi') || (location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://essence-chat-ff9a.onrender.com');
 const chatKey = () => 'stil.chat.' + st.me.id;
 const chatLoad = () => { try { return JSON.parse(localStorage.getItem(chatKey()) || '[]'); } catch (_) { return []; } };
 const chatSave = m => localStorage.setItem(chatKey(), JSON.stringify(m.slice(-40)));
