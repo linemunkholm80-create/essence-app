@@ -114,7 +114,12 @@
   function shopLinks(q) {
     const e = encodeURIComponent(q);
     return [
+      ['Zalando', 'https://www.zalando.co.uk/catalog/?q=' + e],
+      ['ASOS', 'https://www.asos.com/search/?q=' + e],
+      ['Mango', 'https://shop.mango.com/gb/en/search?q=' + e],
+      ['COS', 'https://www.cos.com/en-gb/search?q=' + e],
       ['Vinted', 'https://www.vinted.com/catalog?search_text=' + e],
+      ['Vestiaire', 'https://www.vestiairecollective.com/search/?q=' + e],
       ['Zara', 'https://www.zara.com/search?searchTerm=' + e],
       ['H&M', 'https://www2.hm.com/en_gb/search-results.html?q=' + e],
       ['eBay', 'https://www.ebay.com/sch/i.html?_nkw=' + e],
@@ -139,6 +144,63 @@
     return { total, style, col, colText, notYou, pen };
   }
   function museScore(m, profile) { return museParts(m, profile).total; }
+  // ---------- style words: what you love, translated into your own essences ----------
+  function findWords(text) {
+    const t = ' ' + (text || '').toLowerCase().replace(/[^a-zæøåéü0-9 -]+/g, ' ') + ' ', hits = [];
+    for (const w of window.STYLE_WORDS || []) for (const v of [w.w, ...w.da]) if (t.includes(' ' + v + ' ') || t.includes(' ' + v + 's ') || t.includes(' ' + v + 'e ')) { if (!hits.includes(w)) hits.push(w); break; }
+    return hits;
+  }
+  function translateWord(word, profile) {
+    const P = profile.essences || {}, parts = window.ESSENCE_PARTS, N = window.GARMENT_NOUN;
+    const mine = sorted(P).filter(([, p]) => p > 0), top = mine[0]?.[0];
+    const own = Object.entries(word.e).map(([k, v]) => ({ k, v, p: +P[k] || 0 })).sort((a, b) => b.v - a.v);
+    const fit = own.reduce((a, o) => a + o.v * Math.min(1, o.p / 20), 0) / own.reduce((a, o) => a + o.v, 0);
+    const status = fit >= 0.6 ? 'fits' : fit > 0.15 ? 'partly' : 'not';
+    const host = own.find(o => o.p > 0)?.k || top; // the essence of yours that can carry it
+    const dose = own.some(o => o.p > 0) ? dosage(+P[host] || 0).label.toLowerCase() : 'a single piece';
+    const cut = parts[top]?.cut[0], fab = parts[top]?.fabric[0], name = k => E().list[k].name;
+    let yours = '', query = word.w;
+    if (word.k === 'fabric') {
+      const noun = top === 'classic' ? 'blazer' : top === 'dramatic' ? 'long coat' : top === 'natural' ? 'shirt' : top === 'romantic' ? 'wrap top' : 'jacket';
+      yours = status === 'fits' ? `${cap(word.w)} suits you. Wear it as ${dose}.` : `Keep the ${word.w}, but give it your ${name(top)} shape: a ${cut} ${word.w} ${noun}. Wear it as ${dose}.`;
+      query = status === 'fits' ? word.w : `${cut} ${word.w} ${noun}`;
+    } else if (word.k === 'cut') {
+      yours = status === 'fits' ? `${cap(word.w)} suits you. Wear it as ${dose}.` : `Keep the ${word.w} line, but in your ${name(top)} fabric, ${fab}, and medium scale, so it reads as yours.`;
+      query = status === 'fits' ? word.w : `${fab} ${word.w} ${top === 'classic' ? 'dress' : 'top'}`;
+    } else if (word.k === 'pattern') {
+      yours = status === 'fits' ? `${cap(word.w)} suits you. Wear it as ${dose}.` : `Keep ${word.w}, but softened: woven tone-on-tone or in ${fab}, in your season colours, on one piece only.`;
+      query = status === 'fits' ? word.w : `tone on tone ${word.w}`;
+    } else if (word.k === 'detail') {
+      yours = status === 'fits' ? `${cap(word.w)} suits you, one at a time.` : `Keep it to one small touch of ${word.w}, in a ${name(top)} way: refined and medium scale.`;
+    } else {
+      const alt = (window.STYLE_WORDS || []).filter(x => x.k !== 'mood' && (x.e[host] || 0) >= 2 && (x.e[top] || 0) >= 1).slice(0, 3).map(x => x.w);
+      yours = status === 'fits' ? `${cap(word.w)} is very you.` : `Get the ${word.w} feeling through your own essences, for example ${alt.join(', ') || (fab + ' and ' + cut + ' shapes')}.`;
+      query = alt[0] || word.w;
+    }
+    return { word, own, status, yours, query, host };
+  }
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  function wordsMix(words) {
+    const t = {}; for (const w of words) for (const [k, v] of Object.entries(w.e)) t[k] = (t[k] || 0) + v;
+    const sum = Object.values(t).reduce((a, b) => a + b, 0); if (!sum) return {};
+    for (const k in t) t[k] = t[k] / sum * 100; return roundMix(t);
+  }
+  // Gemstones whose colour sits in the user's palette, and ones that resemble colours to avoid.
+  function gemsFor(profile) {
+    const se = season(profile.season); if (!se) return { good: [], avoid: [] };
+    const pal = allColors(se), av = se.avoid || [], good = [], bad = [];
+    for (const g of window.GEMS || []) {
+      const p = nearest(g.h, pal), a = nearest(g.h, av);
+      if (a.c && a.d < 16 && a.d < p.d) bad.push({ ...g, near: a.c.n });
+      else if (p.d < 16 && !(p.c.g === 'darks' && se.value > 0.3)) good.push({ ...g, near: p.c.n, d: p.d });
+    }
+    good.sort((x, y) => x.d - y.d);
+    return { good, avoid: bad };
+  }
+  function jewelLinks(q) {
+    const e = encodeURIComponent(q);
+    return [['Oldmine', 'https://oldmineshop.com/search?type=product&q=' + e], ['Nextmine', 'https://nextminejewelry.com/s?keywords=' + e], ['Etsy', 'https://www.etsy.com/search?q=' + e], ['eBay', 'https://www.ebay.com/sch/i.html?_nkw=' + e], ['Vinted', 'https://www.vinted.com/catalog?search_text=' + e], ['Google', 'https://www.google.com/search?tbm=shop&q=' + e]];
+  }
   // Match on the look a user wants (style wishes), independent of essence percentages.
   function museWishParts(m, profile) {
     const W = (window.STYLE_WISHES || []).filter(w => (profile.wishes || []).includes(w.id));
@@ -248,5 +310,5 @@
     return out;
   }
 
-  window.Engine = { museWishParts, museParts, itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
+  window.Engine = { findWords, translateWord, wordsMix, gemsFor, jewelLinks, museWishParts, museParts, itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
 })();
