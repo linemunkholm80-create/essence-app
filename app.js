@@ -349,8 +349,8 @@ function guessPiece(name) {
   const place = face || ({ Overdel: 'ansigt', Kjole: 'ansigt', Jakke: 'ansigt', Smykke: 'ansigt', Underdel: 'krop', Sko: 'krop', Taske: 'tilbehør', 'Tilbehør': 'tilbehør' })[cat] || '';
   return { cat, place, essence: best(['cut', 'piece', 'detail']), fabricEss: best(['fabric']), printEss: best(['pattern']), why: { cut: why(['cut', 'piece', 'detail']), fabric: why(['fabric']), print: why(['pattern']) }, words };
 }
-function itemEditor(item) {
-  const it = item ? structuredClone(item) : { id: DB.uid(), pid: st.me.id, name: '', cat: 'Overdel', essence: '', hex: '', place: 'ansigt', details: 0, flags: {}, price: '', status: 'considering', note: '', created: Date.now() };
+function itemEditor(item, status = 'considering') {
+  const it = item ? structuredClone(item) : { id: DB.uid(), pid: st.me.id, name: '', cat: 'Overdel', essence: '', hex: '', place: 'ansigt', details: 0, flags: {}, price: '', status, note: '', created: Date.now() };
   let photoBlob = null;
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
@@ -368,12 +368,13 @@ function itemEditor(item) {
   <div class="grid2"><div><label class="f" for="dt">Decorative details</label><input type="number" inputmode="numeric" id="dt" min="0" max="9" value="${it.details || 0}"></div></div></details>
   <div class="grid2"><div><label class="f" for="hx">Colour</label><div class="row" style="flex-wrap:nowrap"><input type="color" id="hx" value="${esc(it.hex || '#d4a5a5')}" style="width:52px;height:46px;border:0;background:none;padding:0"><small id="hxn" class="mute"></small></div></div><div></div></div>
   <div id="vd"></div>
-  <div class="grid2"><div><label class="f" for="pr">Price</label><input type="text" id="pr" inputmode="decimal" value="${esc(it.price)}"></div>
-  <div><label class="f" for="stt">Status</label><select id="stt">${STATUS.map(s => `<option value="${s}"${s === it.status ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></div></div>
-  <label class="f" for="nt">Note or link</label><textarea id="nt">${esc(it.note)}</textarea>
+  <label class="f" for="stt">Status</label><select id="stt">${STATUS.map(s => `<option value="${s}"${s === it.status ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
+  <div id="buyf" ${['own', 'bought'].includes(it.status) ? 'hidden' : ''}><label class="f" for="pr">Price</label><input type="text" id="pr" inputmode="decimal" value="${esc(it.price)}">
+  <label class="f" for="nt">Note or link</label><textarea id="nt">${esc(it.note)}</textarea></div>
   <p><button class="btn wide" id="sv">Save to wardrobe</button></p>
   <div class="row between">${item ? '<button class="btn small ghost" id="dl" style="color:var(--bad);border-color:var(--bad)">Delete</button>' : '<span></span>'}<button class="btn small ghost" data-close>Close</button></div>`, async el => {
     const cv = $('#cv', el), ctx = cv.getContext('2d', { willReadFrequently: true });
+    $('#stt', el).addEventListener('change', e => { $('#buyf', el).hidden = ['own', 'bought'].includes(e.target.value); });
     let hasColor = !!it.hex;
     const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
     if (it.photo) draw(await DB.url(it.photo));
@@ -413,7 +414,7 @@ function itemEditor(item) {
     $('#ct', el).addEventListener('change', () => { if (!touched.has('pl')) { touched.delete('ct'); guess(); touched.add('ct'); } });
     el.addEventListener('input', readout); el.addEventListener('change', readout);
     // read the main colour from the photo automatically (centre of the piece)
-    const autoColour = () => { if (cv.hidden || !cv.width) return; const W = cv.width, H = cv.height, d = ctx.getImageData(W * .3 | 0, H * .3 | 0, W * .4 | 0, H * .4 | 0).data, r = [], g = [], b = []; for (let i = 0; i < d.length; i += 16) { r.push(d[i]); g.push(d[i + 1]); b.push(d[i + 2]); } const med = a => a.sort((x, y) => x - y)[a.length >> 1]; $('#hx', el).value = EN.rgbHex(med(r), med(g), med(b)).toLowerCase(); hasColor = true; upd(); readout(); };
+    const autoColour = () => { if (cv.hidden || !cv.width) return; $('#hx', el).value = garmentColour(ctx, cv.width, cv.height); hasColor = true; upd(); readout(); };
     $('#hx', el).addEventListener('input', () => { hasColor = true; upd(); });
     el.addEventListener('input', upd); el.addEventListener('change', upd); upd(); readout();
     $('#sv', el).onclick = async () => {
@@ -594,7 +595,7 @@ V.garderobeMount = v => {
     $$('[data-do]', v).forEach(b => b.onclick = async () => { if (b.dataset.sure) { await DB.del('looks', b.dataset.do); await loadMine(); render(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } });
     return;
   }
-  $('#add', v).onclick = () => itemEditor();
+  $('#add', v).onclick = () => itemEditor(null, ['wishlist', 'considering', 'skipped'].includes(st.gar) ? st.gar : 'own');
   $$('[data-st]', v).forEach(b => b.onclick = () => { st.gar = b.dataset.st; render(); });
   $$('[data-id]', v).forEach(b => b.onclick = () => itemEditor(st.items.find(i => i.id === b.dataset.id)));
 };
@@ -849,6 +850,31 @@ V.dukkeMount = v => {
 // Remove background: flood fill from the edges with colours similar to the background + eraser.
 // Remove a plain background automatically. Returns a trimmed PNG blob, or null when the
 // background is too busy to remove safely (then the user can do it by hand under AI-me).
+// Read the colour of the garment, not the background: find the background colour from the photo's border,
+// keep only pixels that differ clearly from it, drop shadows and highlights, and average the rest.
+function garmentColour(ctx, W, H) {
+  const d = ctx.getImageData(0, 0, W, H).data, step = Math.max(1, Math.round(Math.sqrt(W * H / 40000)));
+  const border = [];
+  for (let x = 0; x < W; x += step) border.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y += step) border.push(y * W, y * W + W - 1);
+  const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  const bg = [0, 1, 2].map(c => med(border.map(i => d[i * 4 + c])));
+  const bgShare = border.filter(i => Math.hypot(d[i * 4] - bg[0], d[i * 4 + 1] - bg[1], d[i * 4 + 2] - bg[2]) < 40).length / border.length;
+  let px = [];
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+    const i = (y * W + x) * 4; if (d[i + 3] < 128) continue;                       // transparent (cut-out)
+    const far = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]) > 45;
+    const centre = x > W * .2 && x < W * .8 && y > H * .2 && y < H * .8;
+    if (bgShare > 0.5 ? far : centre) px.push([d[i], d[i + 1], d[i + 2]]);
+  }
+  const sampled = Math.ceil(W / step) * Math.ceil(H / step);
+  if (px.length < 50 || (bgShare > 0.5 && px.length < sampled * 0.12)) { px = []; for (let y = H * .3 | 0; y < H * .7; y += step) for (let x = W * .3 | 0; x < W * .7; x += step) { const i = (y * W + x) * 4; px.push([d[i], d[i + 1], d[i + 2]]); } }
+  const L = p => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+  px.sort((p, q) => L(p) - L(q));
+  const keep = px.slice(Math.floor(px.length * 0.35), Math.ceil(px.length * 0.9));   // folds and shadows read too dark
+  const avg = [0, 1, 2].map(c => Math.round(keep.reduce((s, p) => s + p[c], 0) / keep.length));
+  return EN.rgbHex(avg[0], avg[1], avg[2]).toLowerCase();
+}
 async function autoCutout(blob, tol = 40) {
   const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
   const k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
