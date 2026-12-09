@@ -725,29 +725,42 @@ V.dukkeMount = v => {
   on('lu', e => { if (e.type !== 'click') return; sel().z += 2; render(); });
   on('ld', e => { if (e.type !== 'click') return; sel().z = Math.max(0, sel().z - 2); render(); });
   on('lx', e => { if (e.type !== 'click') return; D.layers = D.layers.filter(l => l.uid !== D.sel); D.sel = null; render(); });
-  // drag + pinch
-  const ptr = new Map(); let start = null;
-  stage.addEventListener('pointerdown', e => {
-    const t = e.target.closest('.layer');
-    if (!t && ptr.size && start) { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = snap(); return; }
-    if (!t) { if (D.sel) { D.sel = null; $$('.layer', stage).forEach(x => x.classList.remove('sel')); const c = $('#lw', v)?.closest('.card'); if (c) c.remove(); } return; }
-    if (D.sel !== t.dataset.l) { D.sel = t.dataset.l; $$('.layer', stage).forEach(x => x.classList.toggle('sel', x === t)); }
-    stage.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = snap();
-  });
-  function snap() { const l = sel(), pts = [...ptr.values()]; return l && { l: { ...l }, pts: pts.map(p => ({ ...p })) }; }
-  stage.addEventListener('pointermove', e => {
-    if (!ptr.has(e.pointerId) || !start) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const l = sel(), R = stage.getBoundingClientRect(), pts = [...ptr.values()];
+  // drag + pinch. Touch: one finger on a piece drags it; two fingers (anywhere on the photo, once a piece
+  // is chosen) scale and rotate it. A finger on the photo alone scrolls the page. Mouse uses pointer events.
+  let start = null;
+  const P = list => [...list].map(t => ({ x: t.clientX, y: t.clientY }));
+  const begin = pts => { const l = sel(); start = l && { l: { ...l }, pts }; };
+  const move = pts => {
+    const l = sel(); if (!l || !start) return; const R = stage.getBoundingClientRect();
     if (pts.length === 1 && start.pts.length === 1) { l.x = start.l.x + (pts[0].x - start.pts[0].x) / R.width; l.y = start.l.y + (pts[0].y - start.pts[0].y) / R.height; }
     else if (pts.length >= 2 && start.pts.length >= 2) {
-      const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) || 1, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
       l.w = Math.max(0.05, Math.min(2, start.l.w * d(pts[0], pts[1]) / d(start.pts[0], start.pts[1])));
       l.r = start.l.r + ang(pts[0], pts[1]) - ang(start.pts[0], start.pts[1]);
     }
     repaint(l);
+  };
+  const syncSliders = () => { const lw = $('#lw', v), lr = $('#lr', v), l = sel(); if (l && lw) { lw.value = l.w; lr.value = Math.round(l.r); } };
+  const pick = t => { if (D.sel !== t.dataset.l) { const had = !!D.sel; D.sel = t.dataset.l; $$('.layer', stage).forEach(x => x.classList.toggle('sel', x === t)); if (!had) return true; } return false; };
+  let needCard = false;
+  stage.addEventListener('touchstart', e => {
+    const t = e.target.closest('.layer');
+    if (t) needCard = pick(t) || needCard;
+    if (t || (e.touches.length >= 2 && D.sel)) { e.preventDefault(); begin(P(e.touches)); }
+  }, { passive: false });
+  stage.addEventListener('touchmove', e => { if (!start) return; e.preventDefault(); move(P(e.touches)); }, { passive: false });
+  const tend = e => { if (!start) return; if (e.touches.length) begin(P(e.touches)); else { start = null; syncSliders(); if (needCard) { needCard = false; render(); } } };
+  stage.addEventListener('touchend', tend); stage.addEventListener('touchcancel', tend);
+  stage.addEventListener('gesturestart', e => e.preventDefault());
+  // mouse
+  stage.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    const t = e.target.closest('.layer');
+    if (!t) { if (D.sel) { D.sel = null; render(); } return; }
+    const fresh = pick(t); stage.setPointerCapture(e.pointerId); begin([{ x: e.clientX, y: e.clientY }]); needCard = fresh;
   });
-  const end = e => { ptr.delete(e.pointerId); start = ptr.size ? snap() : null; if (!ptr.size) { const lw = $('#lw', v), lr = $('#lr', v), l = sel(); if (l && lw) { lw.value = l.w; lr.value = l.r; } } };
-  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && start) move([{ x: e.clientX, y: e.clientY }]); });
+  stage.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' || !start) return; start = null; syncSliders(); if (needCard) { needCard = false; render(); } });
   const sv = $('#save', v); sv.onclick = () => sheet(`<h2 style="margin-top:0">Save look</h2><label class="f" for="ln">Name</label><input type="text" id="ln" placeholder="E.g. Christmas party"><p><button class="btn wide" id="ok">Save</button></p><button class="btn ghost wide" data-close>Cancel</button>`, el => {
     $('#ok', el).onclick = async () => { await DB.put('looks', { id: DB.uid(), pid: st.me.id, name: $('#ln', el).value.trim() || 'Look', layers: D.layers.map(l => ({ ...l })), created: Date.now() }); await loadMine(); closeSheet(); render(); toast('Look saved'); };
   });
