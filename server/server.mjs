@@ -113,10 +113,11 @@ Judge essences from shape, scale, line, fabric, texture, pattern and details, ne
 
 async function analyze(req, res) {
   res.setHeader('Content-Type', 'application/json');
-  if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end('{}'); return; }
+  console.log('analyze: request from', req.headers.origin || '-');
+  if (!ORIGINS.includes(req.headers.origin || '')) { console.log('analyze: blocked origin', req.headers.origin); res.writeHead(403).end('{}'); return; }
   let body;
   try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
-  if (process.env.CHAT_CODE && String(body.code || '') !== process.env.CHAT_CODE) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
+  if (process.env.CHAT_CODE && String(body.code || '') !== process.env.CHAT_CODE) { console.log('analyze: wrong or missing code'); res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
   if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
   if (!m) { res.writeHead(400).end('{"error":"No image"}'); return; }
@@ -135,6 +136,7 @@ async function analyze(req, res) {
     if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not describe this photo."}'); return; }
     const text = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
     const out = JSON.parse(text);
+    console.log('analyze: ok', out.name, JSON.stringify(out.mix), 'tokens', r.usage.input_tokens, r.usage.output_tokens);
     res.writeHead(200).end(JSON.stringify(out));
   } catch (err) {
     let msg = 'Something went wrong. Please try again.', code = 500;

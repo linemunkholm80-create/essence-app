@@ -394,6 +394,7 @@ function itemEditor(item, status = 'considering') {
         const c = await cutAt(blob, r.point, r.box); if (c) pendingCut = c;
       } catch (err) {
         help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
+        toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
         if (isNew) { pendingCut = await bestCutout(blob) || false; autoColour(); }
       }
     };
