@@ -45,21 +45,21 @@
   }
   function verdict(item, profile) {
     const out = [], se = season(profile.season);
-    const add = (lvl, t) => out.push({ lvl, t });
+    const add = (lvl, t, no) => out.push({ lvl, t, no: !!no });   // no = goes under "what does not work" even if mild
     // An essence can sit in the whole piece, only in the cut, only in the fabric or only in the pattern.
     const PW = partWords(item.cat), parts = [['essence', PW.cut], ['fabricEss', PW.fabric], ['printEss', PW.pattern]].filter(([f]) => item[f]);
     const seen = new Set();
     for (const [f, role] of parts) {
       const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
       if (p === 0) add('bad', `The ${role} is ${info.name}, and ${info.name} is not one of your essences, so it will probably not feel like you. ${info.avoidIf0}`);
-      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`);
+      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`, p < 15 && role === PW.cut);
       seen.add(k);
     }
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Good mix: two of your essences in one piece. That is an easy way to wear both.');
     for (const k of ['youthful', 'angelic', 'dramatic', 'romantic', 'natural', 'hs', 'classic']) {
-      if (item.flags?.[k] && !(+profile.essences?.[k])) add('bad', `The piece has ${E().list[k].name} touches, and ${E().list[k].name} is not one of your essences. ${E().list[k].avoidIf0}`);
+      if (item.flags?.[k] && !(+profile.essences?.[k]) && !parts.some(([f]) => item[f] === k)) add('bad', `The piece has ${E().list[k].name} touches, and ${E().list[k].name} is not one of your essences. ${E().list[k].avoidIf0}`);
     }
     if (item.details >= 3) add('bad', `${item.details} decorative details on one piece is a lot. One or two is better for you.`);
     else if (item.details) add('good', `${item.details} decorative detail${item.details > 1 ? 's' : ''}, which is just right.`);

@@ -451,7 +451,8 @@ function itemEditor(item, status = 'considering') {
       const se = EN.season(st.me.season);
       if (it.hex) { const n = se ? EN.nearest(it.hex, EN.allColors(se)) : {}; $('#hxn', el).innerHTML = `<b style="color:var(--ink);font-size:15px">${esc(cap(it.colourName || colourWord(it.hex)))}</b>${n.c && n.d < 12 ? '<br>In your palette' : ''}`; }
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
-      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
+      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${(() => { const L = l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`, yes = v.lines.filter(l => ['good', 'ok'].includes(l.lvl) && !l.no), no = v.lines.filter(l => ['bad', 'warn'].includes(l.lvl) || l.no), info = v.lines.filter(l => l.lvl === 'info');
+        return `${yes.length ? `<p style="margin:12px 0 2px"><b>What works for you in this piece</b></p>${yes.map(L).join('')}` : ''}${no.length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this piece</b></p>${no.map(L).join('')}` : ''}${info.length ? `<div style="margin-top:12px">${info.map(L).join('')}</div>` : ''}`; })()}</div>` : '';
     };
     const touched = new Set(item?.manual || []);
     ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => $('#' + id, el).addEventListener('change', () => touched.add(id)));
