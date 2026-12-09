@@ -34,13 +34,14 @@
     return { cut: 'cut', fabric: 'fabric', pattern: 'pattern', hint: 'Add a word about the cut or fabric, e.g. tailored, draped, oversized, velvet, linen.' };
   }
   // Plain-language "how much of this essence suits you", used in the piece assessment.
-  function howMuch(p) {
-    if (p >= 50) return `a big part of you (${p} %). It suits you fully, so wear as much of it as you like.`;
-    if (p >= 35) return `a large part of you (${p} %). It suits you and can make up about half of an outfit.`;
-    if (p >= 20) return `a clear part of you (${p} %). It suits you as one of the main pieces in an outfit.`;
-    if (p >= 15) return `a smaller part of you (${p} %). It suits you as one piece, worn with pieces from your bigger essences.`;
-    if (p >= 10) return `a small part of you (${p} %). Best as one accessory or one small piece in the outfit.`;
-    return `only a tiny part of you (${p} %). Best as a small detail, so a whole piece like this is a lot.`;
+  // Plain-language "how much of this essence do you have, and what does that mean for this piece".
+  function howMuch(n, p) {
+    if (p >= 50) return `You are mostly ${n} (${p} %), so this suits you perfectly.`;
+    if (p >= 35) return `You have a lot of ${n} (${p} %), so this suits you well.`;
+    if (p >= 20) return `You have a good amount of ${n} (${p} %), so this suits you.`;
+    if (p >= 15) return `You have some ${n} (${p} %), so this works. Wear it with pieces from your main essences.`;
+    if (p >= 10) return `You only have a little ${n} (${p} %). A whole piece in this style can be too much, it works best as an accessory.`;
+    return `You only have a touch of ${n} (${p} %). A whole piece in this style is too much, keep it to a small detail.`;
   }
   function verdict(item, profile) {
     const out = [], se = season(profile.season);
@@ -51,7 +52,7 @@
     for (const [f, role] of parts) {
       const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
       if (p === 0) add('bad', `The ${role} is ${info.name}, and ${info.name} is not one of your essences, so it will probably not feel like you. ${info.avoidIf0}`);
-      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}, which is ${p < 15 && role !== PW.cut ? `a small part of you (${p} %). Only in the ${role}, that is a nice small dose.` : howMuch(p)}`);
+      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`);
       seen.add(k);
     }
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
