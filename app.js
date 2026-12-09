@@ -273,8 +273,9 @@ function itemEditor(item) {
     el.addEventListener('input', upd); el.addEventListener('change', upd); upd();
     $('#sv', el).onclick = async () => {
       upd(); if (!it.name.trim()) { toast('Give the piece a name'); $('#nm', el).focus(); return; }
-      if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; }
-      await DB.put('items', it); await loadMine(); closeSheet(); toast('Saved to wardrobe'); render();
+      let cut = null;
+      if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; try { cut = await autoCutout(photoBlob); } catch (_) {} if (cut) it.cutout = await DB.putBlob(cut); }
+      await DB.put('items', it); await loadMine(); closeSheet(); toast(!photoBlob ? 'Saved to wardrobe' : cut ? 'Saved. The background is removed, fine-tune it under AI-me if needed' : 'Saved. The background was too busy to remove, you can cut it out under AI-me'); render();
     };
     const dl = $('#dl', el); if (dl) dl.onclick = async () => { if (dl.dataset.sure) { await DB.del('items', it.id); await loadMine(); closeSheet(); render(); toast('Deleted'); } else { dl.dataset.sure = 1; dl.textContent = 'Tap again to delete'; } };
   });
@@ -319,19 +320,26 @@ function wordsView() {
 }
 function mixBarFn(m) { return mixBar(m, true); }
 function myBudget() { try { return JSON.parse(localStorage.getItem('stil.budget') || '[]'); } catch (_) { return []; } }
+function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); }
+function sugWhy(s) {
+  const p = +st.me.essences[s.k] || 0, d = EN.dosage(p).label.toLowerCase();
+  return `${cap1(s.q)} is a ${essName(s.k)} piece. ${essName(s.k)} is ${p} % of you, so wear it as ${d}.${s.color ? ` ${cap1(s.color.n)} is from your ${EN.season(st.me.season)?.name || 'colour season'} palette.` : ''}`;
+}
 function myShops() { try { return JSON.parse(localStorage.getItem('stil.shops') || '[]'); } catch (_) { return []; } }
 function findClothes() {
   const f = st.find, mine = EN.formula(st.me);
   const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 }), mx = f.ess ? [] : EN.mixes(st.me, { cat: f.cat });
-  return `<h1>Find clothes</h1><p class="mute">Suggestions worked out from your essences and ${esc(EN.season(st.me.season)?.name || 'your season')}. Tap a shop under Shop the style to search for the piece: new, vintage and second hand.</p>
+  return `<h1>Find clothes</h1><p class="mute">These are not specific products, but ideas for what to look for. Each idea is a piece that suits you: the colour comes from ${esc(EN.season(st.me.season)?.name || 'your colour season')}, the cut and fabric from your essences. Tap a shop under Shop the style to see real pieces like it, new or second hand.</p>
   <details class="why"><summary>My shops</summary><p class="mute">Choose by budget, or pick exact shops. Picked shops win over budget.</p><div class="chips">${[['l', 'Low budget'], ['m', 'Medium'], ['h', 'High']].map(([k, t]) => `<button class="chip${myBudget().includes(k) ? ' on' : ''}" data-bud="${k}">${t}</button>`).join('')}</div><div class="chips" style="flex-wrap:wrap">${EN.shopLinks('', true).map(([n]) => `<button class="chip${myShops().includes(n) ? ' on' : ''}" data-shop="${esc(n)}">${esc(n)}</button>`).join('')}</div></details>
+  <div class="card"><label class="f" for="q" style="margin-top:0">Search for anything</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><p class="mute" style="margin:6px 0 0;font-size:13px">Write what you are looking for, and the shop links appear below.</p><div class="links shop" id="ql"></div></div>
+  <h2>Ideas for you</h2>
   <div class="chips">${['', ...CATS].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
-  <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span>
+  <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span><p class="mute" style="margin:6px 0 0;font-size:13px">${esc(sugWhy(s))}</p>
   <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wish="${i}">+ Wishlist</a></div></div></div>`).join('') : '<p class="empty">No suggestions for that combination. Try another type.</p>'}</div>
-  ${mx.length ? `<h2>One piece, two essences</h2><p class="mute">The cut from one of your essences, the fabric from another.</p><div class="card">${mx.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.cutK)}">${essName(s.cutK)} cut</span> <span class="tag" style="--c:${essColor(s.fabK)}">${essName(s.fabK)} fabric</span>
+  ${mx.length ? `<h2>One piece, two essences</h2><p class="mute">The cut from one of your essences, the fabric from another.</p><div class="card">${mx.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.cutK)}">${essName(s.cutK)} cut</span> <span class="tag" style="--c:${essColor(s.fabK)}">${essName(s.fabK)} fabric</span><p class="mute" style="margin:6px 0 0;font-size:13px">${esc(`The shape is ${essName(s.cutK)}, the fabric is ${essName(s.fabK)}, so one piece carries two of your essences.${s.color ? ` ${cap1(s.color.n)} is from your colour season.` : ''}`)}</p>
   <div class="links shop">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wishm="${i}">+ Wishlist</a></div></div></div>`).join('')}</div>` : ''}
-  <h2>Search yourself</h2><div class="card"><label class="f" for="q">What are you looking for?</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><div class="links shop" id="ql"></div></div>`;
+`;
 }
 V.findMount = v => {
   $$('[data-ft]', v).forEach(b => b.onclick = () => { st.find.tab = b.dataset.ft; render(); });
@@ -362,7 +370,7 @@ V.garderobe = () => {
   const f = st.gar, items = st.items.filter(i => f === 'alle' || i.status === f);
   return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="add">Add</button></div>${tabs}
   <div class="chips">${['alle', ...STATUS].map(s => `<button class="chip${f === s ? ' on' : ''}" data-st="${s}">${STATUS_LABEL[s] || s} <small>${s === 'alle' ? st.items.length : st.items.filter(i => i.status === s).length}</small></button>`).join('')}</div>
-  ${items.length ? `<div class="items">${items.map(i => `<button class="it" data-id="${i.id}"><span class="ph" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.photo)}" alt="">` : ''}</span><span class="tx"><b>${esc(i.name)}</b>${mixBar(EN.itemMix(i))}<small>${esc(STATUS_LABEL[i.status] || i.status)}${i.price ? ' · ' + esc(i.price) : ''}</small></span></button>`).join('')}</div>`
+  ${items.length ? `<div class="items">${items.map(i => `<button class="it" data-id="${i.id}"><span class="ph" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.cutout || i.photo)}" alt="">` : ''}</span><span class="tx"><b>${esc(i.name)}</b>${mixBar(EN.itemMix(i))}<small>${esc(STATUS_LABEL[i.status] || i.status)}${i.price ? ' · ' + esc(i.price) : ''}</small></span></button>`).join('')}</div>`
     : `<div class="empty"><p>Nothing here yet.</p><p>Take a photo of a piece you own or are considering, and get it assessed against your profile.</p></div>`}`;
 };
 const outfits = () => st.looks.filter(l => l.kind === 'outfit');
@@ -373,7 +381,7 @@ function mixBar(m, big) {
   if (!e.length) return '<small class="mute">No essence set</small><br>';
   return `<div class="strip" style="height:${big ? 14 : 8}px;margin:4px 0">${e.map(([k, p]) => `<i style="flex:${p};--c:${essColor(k)}"></i>`).join('')}</div><small>${e.map(([k, p]) => `${essName(k)} ${p} %`).join(' · ')}</small><br>`;
 }
-function thumb(i) { return `<span class="ot" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.photo)}" alt="">` : ''}</span>`; }
+function thumb(i) { return `<span class="ot" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.cutout || i.photo)}" alt="">` : ''}</span>`; }
 function analysisHtml(items) {
   const a = EN.outfitAnalysis(items, st.me);
   return `<div class="row between" style="margin-top:8px"><b>Match with your blend</b><span class="score">${a.score}<small>% match</small></span></div><p class="mute" style="margin:2px 0 0">100 % means the outfit holds exactly your essence percentages and has no colour problems near the face. Each problem marked in red costs 10.</p>
@@ -537,7 +545,7 @@ V.dukke = () => {
   <p class="mute" style="margin:6px 0">Drag the clothes into place. Pinch with two fingers to scale and rotate.</p>
   ${sel ? `<div class="card"><label class="f">Size</label><input type="range" id="lw" min="0.05" max="1.6" step="0.01" value="${sel.w}"><label class="f">Rotation</label><input type="range" id="lr" min="-180" max="180" step="1" value="${sel.r}">
   <div class="row" style="margin-top:10px"><button class="btn small ghost" id="lf">Flip</button><button class="btn small ghost" id="lu">Forward</button><button class="btn small ghost" id="ld">Backward</button><button class="btn small ghost" id="lx">Remove</button></div></div>` : ''}
-  <h3>Ready for AI-me</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
+  <h3>Ready for AI-me</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div><details class="why"><summary>Fine-tune a cut-out</summary><div class="rack">${ready.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Fine-tune ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div></details>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
   ${raw.length ? `<h3>Cut out from your wardrobe</h3><div class="rack">${raw.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Cut out ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">Add clothes with a photo in your Wardrobe to try them on.</p>'}
   <div class="row" style="margin-top:12px"><button class="btn small" id="save" ${st.doll.layers.length ? '' : 'disabled'}>Save look</button><button class="btn small ghost" id="clr" ${st.doll.layers.length ? '' : 'disabled'}>Clear</button></div>
   ${st.looks.filter(l => !l.kind).length ? `<h2>My looks</h2>${st.looks.filter(l => !l.kind).map(l => `<div class="card row between"><span><b>${esc(l.name)}</b><br><small>${l.layers.length} pieces</small></span><span class="row"><button class="btn small ghost" data-look="${l.id}">Show</button><button class="btn small ghost" data-dlook="${l.id}">Delete</button></span></div>`).join('')}` : ''}`;
@@ -588,6 +596,28 @@ V.dukkeMount = v => {
   $$('[data-dlook]', v).forEach(b => b.onclick = async () => { await DB.del('looks', b.dataset.dlook); await loadMine(); render(); });
 };
 // Remove background: flood fill from the edges with colours similar to the background + eraser.
+// Remove a plain background automatically. Returns a trimmed PNG blob, or null when the
+// background is too busy to remove safely (then the user can do it by hand under AI-me).
+async function autoCutout(blob, tol = 40) {
+  const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
+  const k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, W, H); URL.revokeObjectURL(img.src);
+  const d = ctx.getImageData(0, 0, W, H), p = d.data, border = [];
+  for (let x = 0; x < W; x += 4) border.push(x, (H - 1) * W + x); for (let y = 0; y < H; y += 4) border.push(y * W, y * W + W - 1);
+  const ch = c => border.map(i => p[i * 4 + c]).sort((a, b) => a - b)[border.length >> 1], bg = [ch(0), ch(1), ch(2)];
+  const near = i => Math.hypot(p[i * 4] - bg[0], p[i * 4 + 1] - bg[1], p[i * 4 + 2] - bg[2]) < tol;
+  if (border.filter(near).length < border.length * 0.6) return null; // busy background
+  const seen = new Uint8Array(W * H), q = []; let gone = 0;
+  for (const i of border) if (near(i)) { seen[i] = 1; q.push(i); }
+  while (q.length) { const i = q.pop(); p[i * 4 + 3] = 0; gone++; const x = i % W; for (const j of [i - 1, i + 1, i - W, i + W]) { if (j < 0 || j >= W * H || seen[j] || (j === i - 1 && x === 0) || (j === i + 1 && x === W - 1)) continue; seen[j] = 1; if (near(j)) q.push(j); } }
+  if (gone < W * H * 0.08 || gone > W * H * 0.95) return null;
+  ctx.putImageData(d, 0, 0);
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+  return new Promise(r => c2.toBlob(r, 'image/png'));
+}
 function cutoutEditor(item) {
   sheet(`<h2 style="margin-top:0">Cut out ${esc(item.name)}</h2><p class="mute">The background is removed automatically. Adjust the sensitivity, and erase the rest with your finger.</p>
   <div class="checker" style="border-radius:14px;overflow:hidden"><canvas id="cc" style="display:block;width:100%;touch-action:none"></canvas></div>
