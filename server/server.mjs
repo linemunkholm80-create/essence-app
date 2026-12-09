@@ -129,8 +129,7 @@ async function analyze(req, res) {
   try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
   if (!codeOk(body.code, 'analyze')) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
   if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
-  const img = x => /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(x || ''));
-  const pics = [['face', img(body.face || body.image)], ['full body', img(body.body)]].filter(([, x]) => x);
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
   if (!m) { res.writeHead(400).end('{"error":"No image"}'); return; }
   const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
   if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
@@ -179,7 +178,8 @@ async function traits(req, res) {
   try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
   if (!codeOk(body.code, 'traits')) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
   if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
-  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
+  const img = x => /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(x || ''));
+  const pics = [['face', img(body.face || body.image)], ['full body', img(body.body)]].filter(([, x]) => x);
   const list = (Array.isArray(body.traits) ? body.traits : []).slice(0, 30).filter(t => t && /^[a-z]+$/.test(t.id) && Array.isArray(t.a) && t.a.length && t.a.length <= 10);
   if (!pics.length || !list.length) { res.writeHead(400).end('{"error":"No image"}'); return; }
   const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
@@ -274,3 +274,7 @@ http.createServer(async (req, res) => {
   }
   res.end();
 }).listen(PORT, () => console.log('Essence chat on port ' + PORT));
+
+// never let one bad request take the whole server down
+process.on('unhandledRejection', e => console.error('unhandled', e));
+process.on('uncaughtException', e => console.error('uncaught', e));
