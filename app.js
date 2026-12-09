@@ -351,10 +351,10 @@ function guessPiece(name) {
 }
 function itemEditor(item, status = 'considering') {
   const it = item ? structuredClone(item) : { id: DB.uid(), pid: st.me.id, name: '', cat: 'Overdel', essence: '', hex: '', place: 'ansigt', details: 0, flags: {}, price: '', status, note: '', created: Date.now() };
-  let photoBlob = null;
+  let photoBlob = null, pendingCut = null;
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
-  <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label><small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
+  <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
   <label class="f" for="nm">What is it?</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
   <p class="mute" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
   <div id="read" class="readout"></div>
@@ -378,7 +378,28 @@ function itemEditor(item, status = 'considering') {
     let hasColor = !!it.hex;
     const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
     if (it.photo) draw(await DB.url(it.photo));
-    $('#ph', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; photoBlob = await shrink(f, 1400); await draw(URL.createObjectURL(photoBlob)); autoColour(); $('#pickhelp', el).textContent = 'Colour read from the photo. Tap the fabric to pick another spot.'; };
+    const look = async (blob, isNew) => {
+      const help = $('#pickhelp', el), nm = $('#nm', el); help.textContent = 'The app is looking at the photo…';
+      try {
+        const r = await analyzePhoto(blob, nm.dataset.auto ? '' : nm.value.trim());
+        if (!r.found) { help.textContent = 'The app could not see a piece of clothing on the photo.'; return; }
+        if (!nm.value.trim() || nm.dataset.auto || !isNew) { nm.value = r.name; nm.dataset.auto = '1'; }
+        const ne = x => x === 'none' ? '' : x;
+        $('#ct', el).value = r.cat; $('#pl', el).value = r.place; $('#es', el).value = ne(r.cut); $('#ef', el).value = ne(r.fabric); $('#ep', el).value = ne(r.pattern); $('#dt', el).value = r.details || 0;
+        ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => touched.add(id));
+        if (/^#[0-9a-f]{6}$/i.test(r.hex)) { $('#hx', el).value = r.hex.toLowerCase(); hasColor = true; }
+        it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
+        readout(); upd();
+        help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
+        const c = await cutAt(blob, r.point, r.box); if (c) pendingCut = c;
+      } catch (err) {
+        help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
+        if (isNew) { pendingCut = await bestCutout(blob) || false; autoColour(); }
+      }
+    };
+    $('#ph', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; photoBlob = await shrink(f, 1400); pendingCut = null; await draw(URL.createObjectURL(photoBlob)); await look(photoBlob, true); };
+    const rd = $('#rd', el); if (rd) rd.onclick = async () => { rd.disabled = true; const b = await DB.blob(it.photo); photoBlob = photoBlob || null; await look(b, false); if (pendingCut) { it.cutout = await DB.putBlob(pendingCut); pendingCut = null; } rd.disabled = false; };
+    $('#nm', el).addEventListener('input', e => { delete e.target.dataset.auto; });
     cv.onclick = e => {
       const r = cv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * cv.width), y = Math.round((e.clientY - r.top) / r.height * cv.height);
       const d = ctx.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data; let R = 0, G = 0, B = 0, n = 0;
@@ -392,7 +413,7 @@ function itemEditor(item, status = 'considering') {
       const se = EN.season(st.me.season);
       if (it.hex && se) { const n = EN.nearest(it.hex, EN.allColors(se)); $('#hxn', el).textContent = n.c ? 'Closest: ' + n.c.n.toLowerCase() : ''; }
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
-      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
+      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
     };
     const touched = new Set(item?.manual || []);
     ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => $('#' + id, el).addEventListener('change', () => touched.add(id)));
@@ -421,7 +442,7 @@ function itemEditor(item, status = 'considering') {
     $('#sv', el).onclick = async () => {
       upd(); if (!it.name.trim()) { toast('Give the piece a name'); $('#nm', el).focus(); return; }
       let cut = null;
-      if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; cut = await bestCutout(photoBlob); if (cut) it.cutout = await DB.putBlob(cut); }
+      if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; cut = pendingCut === null ? await bestCutout(photoBlob) : pendingCut || null; if (cut) it.cutout = await DB.putBlob(cut); }
       await DB.put('items', it); await loadMine(); closeSheet(); toast(!photoBlob ? 'Saved to wardrobe' : cut ? 'Saved. The background is removed, fine-tune it under AI-me if needed' : 'Saved. The background was too busy to remove, you can cut it out under AI-me'); render();
     };
     const dl = $('#dl', el); if (dl) dl.onclick = async () => { if (dl.dataset.sure) { await DB.del('items', it.id); await loadMine(); closeSheet(); render(); toast('Deleted'); } else { dl.dataset.sure = 1; dl.textContent = 'Tap again to delete'; } };
@@ -886,12 +907,13 @@ function garmentColour(ctx, W, H) {
 // AI cut-out: a small segmentation model (MediaPipe "magic touch", runs on the phone) picks out the object
 // in the middle of the photo, also on a busy background. Falls back to the plain-background method.
 let segger = null;
-async function aiCutout(blob) {
+async function aiCutout(blob, loadOnly) {
   const vis = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${POSE_V}/vision_bundle.mjs`);
   if (!segger) {
     const fs = await vis.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${POSE_V}/wasm`);
     segger = await vis.InteractiveSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite' }, outputCategoryMask: false, outputConfidenceMasks: true });
   }
+  if (loadOnly) return null;
   const img = await createImageBitmap(blob);
   const k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -908,6 +930,33 @@ async function aiCutout(blob) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
   return new Promise(r => c2.toBlob(r, 'image/png'));
+}
+async function analyzePhoto(blob, hint) {
+  const bm = await createImageBitmap(blob), k = Math.min(1, 1024 / Math.max(bm.width, bm.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
+  const r = await fetch(CHAT_API + '/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: cv.toDataURL('image/jpeg', 0.85), hint: hint || '', code: localStorage.getItem('stil.chatcode') || '', device: deviceId() }) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'The app could not look at the photo.'), { code: j.code });
+  return j;
+}
+async function cutAt(blob, pt, box) {
+  if (!pt) return null;
+  try {
+    await aiCutout(new Blob([]), true).catch(() => {});   // loads the model
+    const img = await createImageBitmap(blob), k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, W, H); img.close();
+    let conf = null; segger.segment(cv, { keypoint: { x: pt.x, y: pt.y } }, r => { conf = r.confidenceMasks?.[0]?.getAsFloat32Array().slice(); });
+    if (!conf) return null;
+    const pad = 0.03, bx = box ? [Math.max(0, box.x0 - pad) * W, Math.max(0, box.y0 - pad) * H, Math.min(1, box.x1 + pad) * W, Math.min(1, box.y1 + pad) * H] : [0, 0, W, H];
+    const d = ctx.getImageData(0, 0, W, H), p = d.data; let keep = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, inBox = x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3]; const a = inBox ? Math.max(0, Math.min(1, (conf[i] - 0.35) / 0.3)) : 0; p[i * 4 + 3] = Math.round(a * 255); if (a > 0.5) keep++; }
+    if (keep < W * H * 0.01) return null;
+    ctx.putImageData(d, 0, 0);
+    let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+    return await new Promise(r => c2.toBlob(r, 'image/png'));
+  } catch (e) { console.warn('cutAt', e); return null; }
 }
 async function bestCutout(blob) {
   try { const a = await aiCutout(blob); if (a) return a; } catch (e) { console.warn('ai cutout', e); }

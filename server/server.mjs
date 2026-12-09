@@ -81,6 +81,70 @@ Pieces and fabrics they love: ${(p.words || []).join(', ') || 'none chosen'}
 ${items ? `Their wardrobe and wishlist:\n${items}` : 'Their wardrobe is empty so far.'}`;
 }
 
+// ---------- /analyze: Claude looks at a photo of one piece ----------
+const ESS = E.order;   // classic, romantic, dramatic, natural, hs, youthful, angelic
+const essEnum = { type: 'string', enum: [...ESS, 'none'] };
+const num = { type: 'number' };
+const ANALYZE_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['found', 'name', 'cat', 'place', 'cut', 'fabric', 'pattern', 'mix', 'hex', 'colour', 'details', 'point', 'box', 'why'],
+  properties: {
+    found: { type: 'boolean', description: 'false if no clothing, shoe, bag, jewellery or accessory is visible' },
+    name: { type: 'string', description: 'Short everyday English name with colour, cut and fabric, e.g. "white leather low-top sneakers", "dusty pink silk wrap blouse"' },
+    cat: { type: 'string', enum: ['Overdel', 'Underdel', 'Kjole', 'Jakke', 'Sko', 'Taske', 'Smykke', 'Tilbehør'], description: 'Overdel=top/shirt/blouse/knit, Underdel=trousers/skirt/shorts, Kjole=dress/jumpsuit, Jakke=jacket/coat/blazer, Sko=shoes, Taske=bag, Smykke=jewellery, Tilbehør=other accessory' },
+    place: { type: 'string', enum: ['ansigt', 'krop', 'tilbehør'], description: 'ansigt = worn near the face (tops, dresses, jackets, scarves, necklaces, earrings); krop = lower body (trousers, skirts, shoes); tilbehør = bags, belts, rings, bracelets' },
+    cut: { ...essEnum, description: 'the essence the cut/shape expresses most' },
+    fabric: { ...essEnum, description: 'the essence the fabric/texture expresses most' },
+    pattern: { ...essEnum, description: "the essence of the pattern, or 'none' if plain" },
+    mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'how much of each essence the piece expresses as a whole, integers summing to 100; usually 1 to 3 essences' },
+    hex: { type: 'string', description: 'main colour of the piece itself as #RRGGBB, corrected for lighting (white shoes are white even in shade)' },
+    colour: { type: 'string', description: 'plain colour name, e.g. white, cream, navy, dusty pink' },
+    details: { type: 'integer', description: 'number of decorative details (ruffles, bows, embellishment, contrast trim); 0 for plain' },
+    point: { type: 'object', additionalProperties: false, required: ['x', 'y'], properties: { x: num, y: num }, description: 'a point clearly ON the piece (not skin or background), as fractions 0-1 of image width and height' },
+    box: { type: 'object', additionalProperties: false, required: ['x0', 'y0', 'x1', 'y1'], properties: { x0: num, y0: num, x1: num, y1: num }, description: 'tight bounding box of the piece (for a pair of shoes: both shoes), fractions 0-1' },
+    why: { type: 'string', description: 'one or two short sentences on which details point to which essence' }
+  }
+};
+const ANALYZE_SYSTEM = `You look at a photo of one clothing item, shoe, bag, piece of jewellery or accessory and describe it for a personal style app built on John Kitchener's style essences.
+If several things are visible (e.g. sneakers worn with jeans), describe the most prominent single piece that is not skin, and say which in the name.
+Essences, in short (your own judgement, do not quote any source):
+${E.order.map(k => `- ${k}: ${E.list[k].core}`).join('\n')}
+Judge essences from shape, scale, line, fabric, texture, pattern and details, never from colour. A plain piece usually leans to one or two essences; give a realistic blend in "mix".`;
+
+async function analyze(req, res) {
+  res.setHeader('Content-Type', 'application/json');
+  if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end('{}'); return; }
+  let body;
+  try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
+  if (process.env.CHAT_CODE && String(body.code || '') !== process.env.CHAT_CODE) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
+  if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
+  if (!m) { res.writeHead(400).end('{"error":"No image"}'); return; }
+  const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
+  if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
+  try {
+    const r = await client.messages.create({
+      model: MODEL, max_tokens: 3000,
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: ANALYZE_SCHEMA } },
+      system: [{ type: 'text', text: ANALYZE_SYSTEM, cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+        { type: 'text', text: 'Describe this piece.' + (body.hint ? ` The user calls it: "${String(body.hint).slice(0, 120)}".` : '') }
+      ] }]
+    });
+    if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not describe this photo."}'); return; }
+    const text = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const out = JSON.parse(text);
+    res.writeHead(200).end(JSON.stringify(out));
+  } catch (err) {
+    let msg = 'Something went wrong. Please try again.', code = 500;
+    if (err instanceof Anthropic.AuthenticationError) msg = 'Not set up yet (missing API key).';
+    else if (err instanceof Anthropic.RateLimitError) { msg = 'Busy right now. Try again in a minute.'; code = 429; }
+    else console.error('analyze', err);
+    res.writeHead(code).end(JSON.stringify({ error: msg }));
+  }
+}
+
 // ---------- server ----------
 const client = new Anthropic();
 function cors(req, res) {
@@ -88,12 +152,13 @@ function cors(req, res) {
   if (o && ORIGINS.includes(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
-const readBody = req => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > 200000) { bad(new Error('too big')); req.destroy(); } }); req.on('end', () => ok(b)); req.on('error', bad); });
+const readBody = (req, max = 200000) => new Promise((ok, bad) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { bad(new Error('too big')); req.destroy(); } }); req.on('end', () => ok(b)); req.on('error', bad); });
 
 http.createServer(async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   if (req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Essence chat is running'); return; }
+  if (req.method === 'POST' && req.url === '/analyze') { await analyze(req, res); return; }
   if (req.method !== 'POST' || req.url !== '/chat') { res.writeHead(404).end(); return; }
   if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end(); return; }
   let body;

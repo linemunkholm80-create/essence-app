@@ -39,7 +39,7 @@
       else if (!seen.has(k)) add(p >= 15 || role !== 'cut' ? 'good' : 'ok', `${info.name} in the ${role}. ${info.name} is ${p} % of you, so: ${dosage(p).text.charAt(0).toLowerCase() + dosage(p).text.slice(1)}`);
       seen.add(k);
     }
-    if (!item.essence && !item.fabricEss && !item.printEss) add('info', 'The app could not tell the essence from the name. Add a word about the cut or fabric, e.g. tailored, draped, oversized, velvet, linen.');
+    if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. Add a word about the cut or fabric, e.g. tailored, draped, oversized, velvet, linen.');
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Nice mix: two of your essences meet in one piece, which is a subtle way to wear them.');
     for (const k of ['youthful', 'angelic', 'dramatic', 'romantic', 'natural', 'hs', 'classic']) {
@@ -274,6 +274,7 @@
   // A piece's essences come from its cut (50 %), fabric (35 %) and pattern (15 %).
   // Missing parts hand their share to the parts that are filled in.
   function itemMix(i) {
+    if (i.mix && Object.keys(i.mix).length) return roundMix(i.mix);
     const parts = [[i.essence, 50], [i.fabricEss, 35], [i.printEss, 15]].filter(([k]) => k);
     const t = {}, sum = parts.reduce((a, [, w]) => a + w, 0);
     for (const [k, w] of parts) t[k] = (t[k] || 0) + w / sum * 100;
