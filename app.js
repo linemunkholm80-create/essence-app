@@ -388,7 +388,6 @@ function itemEditor(item, status = 'considering') {
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
-  <div id="cutpv" class="checker" style="${it.cutout ? '' : 'display:none;'}border-radius:12px;padding:8px;margin:0 0 8px;text-align:center"><img ${it.cutout ? `data-blob="${esc(it.cutout)}"` : ''} alt="Cut-out" style="max-height:220px;max-width:100%"><div class="mute" style="font-size:12px">Cut out, ready for AI-me</div></div>
   <label class="f" for="nm">What is it?</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
   <p class="mute" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
   <div id="read" class="readout"></div>
@@ -411,7 +410,7 @@ function itemEditor(item, status = 'considering') {
     $('#stt', el).addEventListener('change', e => { $('#buyf', el).hidden = ['own', 'bought'].includes(e.target.value); });
     let hasColor = !!it.hex;
     const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
-    if (it.photo) draw(await DB.url(it.photo));
+    if (it.photo) draw(await DB.url(it.cutout || it.photo));
     const look = async (blob, isNew) => {
       const help = $('#pickhelp', el), nm = $('#nm', el); help.textContent = 'The app is looking at the photo…';
       try {
@@ -427,11 +426,11 @@ function itemEditor(item, status = 'considering') {
         help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
         clientLog('cut start, outline points ' + (r.outline || []).length);
         const timeout = ms => new Promise(res => setTimeout(() => { clientLog('cut: magic touch timed out'); res(null); }, ms));
-        let c = await Promise.race([cutAt(blob, r.point, r.box), timeout(20000)]); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; const pv = $('#cutpv', el); pv.querySelector('img').src = URL.createObjectURL(c); pv.style.display = 'block'; clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
+        let c = await Promise.race([cutAt(blob, r.point, r.box), timeout(20000)]); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; draw(URL.createObjectURL(c)); clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
       } catch (err) {
         help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
-        if (isNew) { pendingCut = await bestCutout(blob) || false; autoColour(); }
+        if (isNew) { pendingCut = await bestCutout(blob) || false; autoColour(); if (pendingCut) draw(URL.createObjectURL(pendingCut)); }
       }
     };
     $('#ph', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; photoBlob = await shrink(f, 1400); pendingCut = null; await draw(URL.createObjectURL(photoBlob)); await look(photoBlob, true); };
@@ -440,8 +439,8 @@ function itemEditor(item, status = 'considering') {
     cv.onclick = e => {
       const r = cv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * cv.width), y = Math.round((e.clientY - r.top) / r.height * cv.height);
       const d = ctx.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data; let R = 0, G = 0, B = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
-      $('#hx', el).value = EN.rgbHex(R / n, G / n, B / n).toLowerCase(); hasColor = true; upd();
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+      if (!n) return; $('#hx', el).value = EN.rgbHex(R / n, G / n, B / n).toLowerCase(); hasColor = true; upd();
     };
     const upd = () => {
       it.name = $('#nm', el).value; it.cat = $('#ct', el).value; it.place = $('#pl', el).value; it.essence = $('#es', el).value; it.fabricEss = $('#ef', el).value; it.printEss = $('#ep', el).value;
