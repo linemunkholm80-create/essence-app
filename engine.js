@@ -28,13 +28,19 @@
   // ---------- assessing a piece of clothing ----------
   // item: {essence, hex, place: 'ansigt'|'krop'|'tilbehør', details, flags:{}}
   function verdict(item, profile) {
-    const out = [], se = season(profile.season), p = +profile.essences?.[item.essence] || 0;
+    const out = [], se = season(profile.season);
     const add = (lvl, t) => out.push({ lvl, t });
-    if (item.essence) {
-      const info = E().list[item.essence];
-      if (p === 0) add('bad', `${info.name} is not in your blend. ${info.avoidIf0}`);
-      else add(p >= 20 ? 'good' : 'ok', `${info.name} ${p} %: ${dosage(p).text}`);
+    // An essence can sit in the whole piece, only in the cut, only in the fabric or only in the pattern.
+    const parts = [['essence', 'cut'], ['fabricEss', 'fabric'], ['printEss', 'pattern']].filter(([f]) => item[f]);
+    const seen = new Set();
+    for (const [f, role] of parts) {
+      const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
+      if (p === 0) add('bad', `The ${role} is ${info.name}, which is not in your blend. ${info.avoidIf0}`);
+      else if (!seen.has(k)) add(p >= 15 || role !== 'cut' ? 'good' : 'ok', `${info.name} in the ${role} (${p} %): ${dosage(p).text}`);
+      seen.add(k);
     }
+    if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
+      add('good', 'Nice mix: two of your essences meet in one piece, which is a subtle way to wear them.');
     for (const k of ['youthful', 'angelic', 'dramatic', 'romantic', 'natural', 'hs', 'classic']) {
       if (item.flags?.[k] && !(+profile.essences?.[k])) add('bad', `The piece has ${E().list[k].name} traits, which are not in your blend. ${E().list[k].avoidIf0}`);
     }
@@ -86,6 +92,24 @@
       return list.length ? list[(idx * 7 + i.q.length) % list.length] : null;
     };
     return pool.slice(0, n).map((i, idx) => { const c = pick(i, idx); return { ...i, color: c, query: (c ? c.n.toLowerCase() + ' ' : '') + i.q }; });
+  }
+  // Mixed pieces: the cut from one of your essences, the fabric from another.
+  function mixes(profile, { cat = '', n = 8 } = {}) {
+    const P = window.ESSENCE_PARTS, N = window.GARMENT_NOUN, fm = formula(profile).filter(f => P[f.k]);
+    if (fm.length < 2) return [];
+    const colors = allColors(season(profile.season)).filter(c => ['lights', 'mids', 'neutrals', 'accents'].includes(c.g));
+    const cats = cat ? [cat].filter(c => N[c]) : Object.keys(N), out = [];
+    for (const a of fm) for (const b of fm) {
+      if (a.k === b.k || b.p < 10) continue;
+      cats.forEach((c, ci) => {
+        const cut = P[a.k].cut[ci % P[a.k].cut.length], fab = P[b.k].fabric[ci % P[b.k].fabric.length];
+        out.push({ cat: c, cutK: a.k, fabK: b.k, w: a.p + b.p - ci * 3, q: `${cut} ${fab} ${N[c]}` });
+      });
+    }
+    out.sort((x, y) => y.w - x.w);
+    const used = new Set(), res = [];
+    for (const m of out) { const key = m.cutK + m.fabK; if (used.has(key + m.cat) || res.filter(r => r.cutK + r.fabK === key).length >= 2) continue; used.add(key + m.cat); res.push(m); if (res.length >= n) break; }
+    return res.map((m, i) => { const c = colors.length ? colors[(i * 5 + 3) % colors.length] : null; return { ...m, color: c, query: (c ? c.n.toLowerCase() + ' ' : '') + m.q }; });
   }
   function shopLinks(q) {
     const e = encodeURIComponent(q);
@@ -147,5 +171,70 @@
     return { guess, err };
   }
 
-  window.Engine = { hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
+  // ---------- essence percentages per piece and per outfit ----------
+  // A piece's essences come from its cut (50 %), fabric (35 %) and pattern (15 %).
+  // Missing parts hand their share to the parts that are filled in.
+  function itemMix(i) {
+    const parts = [[i.essence, 50], [i.fabricEss, 35], [i.printEss, 15]].filter(([k]) => k);
+    const t = {}, sum = parts.reduce((a, [, w]) => a + w, 0);
+    for (const [k, w] of parts) t[k] = (t[k] || 0) + w / sum * 100;
+    return roundMix(t);
+  }
+  function roundMix(t) {
+    const r = {}; let tot = 0;
+    for (const k of E().order) if (t[k]) { r[k] = Math.round(t[k]); tot += r[k]; }
+    const top = Object.keys(r).sort((a, b) => r[b] - r[a])[0];
+    if (top && tot && tot !== 100) r[top] += 100 - tot;
+    return r;
+  }
+  // How much each piece weighs in the whole outfit.
+  const WEIGHT = { Kjole: 5, Overdel: 3, Underdel: 3, Jakke: 3.5, Sko: 1.2, Taske: 1, Smykke: 0.7, Tilbehør: 0.7 };
+  function outfitMix(items) {
+    const t = {};
+    for (const i of items) { const m = itemMix(i), w = WEIGHT[i.cat] || 1; for (const k in m) t[k] = (t[k] || 0) + m[k] * w; }
+    const sum = Object.values(t).reduce((a, b) => a + b, 0);
+    if (!sum) return {};
+    for (const k in t) t[k] = t[k] / sum * 100;
+    return roundMix(t);
+  }
+  function outfitAnalysis(items, profile) {
+    const mix = outfitMix(items), lines = [], add = (lvl, t) => lines.push({ lvl, t }), P = profile.essences || {};
+    const rows = E().order.filter(k => (+P[k] || 0) || mix[k]).map(k => ({ k, you: +P[k] || 0, out: mix[k] || 0, diff: (mix[k] || 0) - (+P[k] || 0) }));
+    const unknown = items.filter(i => !i.essence && !i.fabricEss && !i.printEss);
+    if (unknown.length) add('info', `${unknown.length} piece${unknown.length > 1 ? 's have' : ' has'} no essence set yet and ${unknown.length > 1 ? 'are' : 'is'} left out of the numbers.`);
+    for (const r of rows) {
+      const n = E().list[r.k].name;
+      if (!r.you && r.out) add('bad', `${n} is ${r.out} % of the outfit but not part of your blend.`);
+      else if (r.you >= 15 && !r.out) add('warn', `No ${n} yet. Add it as ${dosage(r.you).label.toLowerCase()}.`);
+      else if (r.diff >= 15) add('warn', `${n} takes up ${r.out} %, more than your ${r.you} %. Tone it down.`);
+    }
+    const det = items.reduce((a, i) => a + (+i.details || 0), 0);
+    if (det >= 4) add('warn', `${det} decorative details in total. Let one piece carry the detail.`);
+    const se = season(profile.season);
+    if (se) for (const i of items.filter(x => x.place === 'ansigt' && x.hex)) {
+      const v = verdict({ hex: i.hex, place: 'ansigt' }, profile).lines.find(l => l.lvl === 'bad' || l.lvl === 'warn');
+      if (v) add(v.lvl, `${i.name}: ${v.t}`);
+    }
+    const diffSum = rows.reduce((a, r) => a + Math.abs(r.diff), 0) / 2;
+    const score = Math.max(0, Math.round(100 - diffSum - lines.filter(l => l.lvl === 'bad').length * 10));
+    if (!lines.some(l => l.lvl === 'bad' || l.lvl === 'warn') && items.length) add('good', 'Balanced: the outfit follows your blend and your colours.');
+    return { mix, rows, lines, score };
+  }
+  function suggestOutfits(items, profile, n = 3) {
+    const by = c => items.filter(i => i.cat === c && (i.essence || i.fabricEss)).slice(0, 6);
+    const opt = c => [null, ...by(c)];
+    const bases = [...by('Kjole').map(d => [d]), ...by('Overdel').flatMap(t => by('Underdel').map(b => [t, b]))];
+    const res = [];
+    for (const b of bases) for (const j of opt('Jakke')) for (const s of opt('Sko')) for (const g of opt('Taske')) for (const a of [null, ...by('Smykke'), ...by('Tilbehør')]) {
+      const set = [...b, j, s, g, a].filter(Boolean), an = outfitAnalysis(set, profile);
+      res.push({ items: set, score: an.score - (set.length < 3 ? 8 : 0), an });
+      if (res.length > 6000) break;
+    }
+    res.sort((x, y) => y.score - x.score);
+    const out = [], used = new Set();
+    for (const r of res) { const key = r.items.slice(0, 2).map(i => i.id).join(); if (used.has(key)) continue; used.add(key); out.push(r); if (out.length >= n) break; }
+    return out;
+  }
+
+  window.Engine = { itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
 })();

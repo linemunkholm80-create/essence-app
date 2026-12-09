@@ -9,7 +9,7 @@ const CATS = ['Overdel', 'Underdel', 'Kjole', 'Jakke', 'Sko', 'Taske', 'Smykke',
 const CAT_LABEL = { Overdel: 'Top', Underdel: 'Bottom', Kjole: 'Dress', Jakke: 'Jacket', Sko: 'Shoes', Taske: 'Bag', Smykke: 'Jewellery', 'Tilbehør': 'Accessory' };
 const catLabel = c => CAT_LABEL[c] || c;
 const FLAGS = [['dramatic', 'Shine, bold shapes, statement'], ['romantic', 'Velvet, silk, draping, wrap'], ['classic', 'Tailored, symmetrical, traditional pattern'], ['natural', 'Textured, matte, relaxed, sporty'], ['hs', 'Playful, quirky, small repeating patterns'], ['youthful', 'Sweet, small-scale, bows, tiny flowers'], ['angelic', 'Delicate, sheer, floaty']];
-const st = { profiles: [], me: null, items: [], looks: [], saved: [], find: { cat: '', ess: '' }, gar: 'alle', mus: { kind: '', ess: '', saved: false }, doll: { sel: null, layers: [] } };
+const st = { profiles: [], me: null, items: [], looks: [], saved: [], find: { cat: '', ess: '' }, gar: 'alle', gtab: 'pieces', ownOnly: true, mus: { kind: '', ess: '', saved: false }, doll: { sel: null, layers: [] } };
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
 function sheet(html, onMount) { const s = $('#sheet'), i = $('.sheet-in', s); i.innerHTML = '<div class="grab"></div>' + html; s.hidden = false; document.body.style.overflow = 'hidden'; onMount && onMount(i); }
@@ -71,7 +71,8 @@ V.hjem = () => {
   ${p.summary ? `<p><i>${esc(p.summary)}</i></p>` : ''}
   <div class="row" style="margin:14px 0"><button class="btn" id="vurder">Assess a piece</button><button class="btn ghost" data-go="find">Find clothes</button></div>
   <h2>Your formula</h2>
-  <div class="card">${f.map(x => `<div class="dose" style="--c:${essColor(x.k)}"><b class="pct">${x.p}</b><div><b>${x.info.name} · ${x.dose.label}</b><br><small>${esc(x.dose.text)}</small><br><small>${esc(x.info.fabrics)}</small></div></div>`).join('')}</div>
+  <div class="card">${f.map(x => `<div class="dose" style="--c:${essColor(x.k)}"><b class="pct">${x.p}</b><div><b>${x.info.name} · ${x.dose.label}</b><br><small>${esc(x.dose.text)}</small><details class="av"><summary><small>Wear it as cut, fabric or pattern</small></summary><p><b>Cut:</b> ${esc(x.info.shapes)}</p><p><b>Fabric:</b> ${esc(x.info.fabrics)}</p><p><b>Pattern:</b> ${esc(x.info.prints)}</p><p><b>Accessories:</b> ${esc(x.info.accessories)}</p></details></div></div>`).join('')}</div>
+  <p class="mute">An essence does not have to be a whole garment. It can live only in the cut or only in the fabric, so one piece can carry two essences at once.</p>
   <p class="mute">Can you point to your biggest essences in the outfit, and is the rest calm? The percentages are a guide, not a rule.</p>
   ${avoidGuide(p, se, av, f)}
   <h2>Your colours</h2>
@@ -193,7 +194,7 @@ V.profil = () => {
   return `<h1>Profile</h1><div class="card">${ribbon(p.essences)}<p class="mute" style="margin-top:8px">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>
   <div class="row"><button class="btn small" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
   ${p.typedBy !== 'selv' ? '<p class="mute">You were typed by a professional. If you take the essence quiz, the app learns from your typing and gets better at typing others.</p>' : ''}
-  <h2>Full-length photo for the doll</h2><div class="card"><p class="mute">Stand straight, whole body in frame, plain background and close-fitting clothes.</p><div class="row"><label class="btn small">Choose photo<input type="file" accept="image/*" id="bodyIn" hidden></label>${p.body ? '<span class="mute">Photo saved</span>' : ''}</div></div>
+  <h2>Full-length photo for AI-me</h2><div class="card"><p class="mute">Stand straight, whole body in frame, plain background and close-fitting clothes.</p><div class="row"><label class="btn small">Choose photo<input type="file" accept="image/*" id="bodyIn" hidden></label>${p.body ? '<span class="mute">Photo saved</span>' : ''}</div></div>
   <h2>Profiles on this phone</h2><div class="card">${st.profiles.map(x => `<div class="row between" style="padding:6px 0"><span>${esc(x.name)}${x.id === p.id ? ' <small>(active)</small>' : ''}</span>${x.id === p.id ? '' : `<button class="btn small ghost" data-sw="${x.id}">Switch</button>`}</div>`).join('')}
   <button class="btn small ghost" id="newp" style="margin-top:8px">New profile</button></div>
   <h2>Backup</h2><div class="card"><div class="row"><button class="btn small ghost" id="exp">Save backup</button><label class="btn small ghost">Restore backup<input type="file" accept="application/json" id="imp" hidden></label></div><p class="mute">The backup includes profiles, wardrobe and looks. Photos are not included.</p></div>`;
@@ -224,6 +225,7 @@ async function shrink(file, max) {
 }
 
 // ---------- ASSESS / ITEM EDITOR ----------
+const essSelect = (id, val, none = 'Not sure') => `<select id="${id}"><option value="">${none}</option>${ES().order.map(k => `<option value="${k}"${val === k ? ' selected' : ''}>${essName(k)}</option>`).join('')}</select>`;
 function itemEditor(item) {
   const it = item ? structuredClone(item) : { id: DB.uid(), pid: st.me.id, name: '', cat: 'Overdel', essence: '', hex: '', place: 'ansigt', details: 0, flags: {}, price: '', status: 'considering', note: '', created: Date.now() };
   let photoBlob = null;
@@ -233,7 +235,9 @@ function itemEditor(item) {
   <label class="f" for="nm">Name</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. pink satin cowl-neck blouse">
   <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${CATS.map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
   <div><label class="f" for="pl">Placement</label><select id="pl">${[['ansigt', 'Near the face'], ['krop', 'Lower down'], ['tilbehør', 'Accessory']].map(([k, t]) => `<option value="${k}"${it.place === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
-  <label class="f" for="es">Which essence does the piece express most?</label><select id="es"><option value="">Not sure</option>${ES().order.map(k => `<option value="${k}"${it.essence === k ? ' selected' : ''}>${essName(k)}</option>`).join('')}</select>
+  <p class="mute" style="margin:14px 0 0">An essence can sit in the whole piece, or only in the cut, the fabric or the pattern. A tailored blazer in velvet is Classic in the cut and Romantic in the fabric.</p>
+  <div class="grid2"><div><label class="f" for="es">Cut / shape</label>${essSelect('es', it.essence)}</div><div><label class="f" for="ef">Fabric</label>${essSelect('ef', it.fabricEss)}</div></div>
+  <label class="f" for="ep">Pattern</label>${essSelect('ep', it.printEss, 'No pattern / not sure')}
   <label class="f">What does the piece have? (tick all that apply)</label>${FLAGS.map(([k, t]) => `<label class="row" style="min-height:40px"><input type="checkbox" data-fl="${k}"${it.flags[k] ? ' checked' : ''} style="width:22px;height:22px"> ${t}</label>`).join('')}
   <div class="grid2"><div><label class="f" for="dt">Decorative details</label><input type="number" inputmode="numeric" id="dt" min="0" max="9" value="${it.details || 0}"></div>
   <div><label class="f" for="hx">Colour</label><div class="row" style="flex-wrap:nowrap"><input type="color" id="hx" value="${esc(it.hex || '#d4a5a5')}" style="width:52px;height:46px;border:0;background:none;padding:0"><small id="hxn" class="mute"></small></div></div></div>
@@ -255,13 +259,13 @@ function itemEditor(item) {
       $('#hx', el).value = EN.rgbHex(R / n, G / n, B / n).toLowerCase(); hasColor = true; upd();
     };
     const upd = () => {
-      it.name = $('#nm', el).value; it.cat = $('#ct', el).value; it.place = $('#pl', el).value; it.essence = $('#es', el).value;
+      it.name = $('#nm', el).value; it.cat = $('#ct', el).value; it.place = $('#pl', el).value; it.essence = $('#es', el).value; it.fabricEss = $('#ef', el).value; it.printEss = $('#ep', el).value;
       it.details = +$('#dt', el).value || 0; it.hex = hasColor ? $('#hx', el).value.toUpperCase() : ''; it.price = $('#pr', el).value; it.status = $('#stt', el).value; it.note = $('#nt', el).value;
       it.flags = {}; $$('[data-fl]', el).forEach(c => { if (c.checked) it.flags[c.dataset.fl] = true; });
       const se = EN.season(st.me.season);
       if (it.hex && se) { const n = EN.nearest(it.hex, EN.allColors(se)); $('#hxn', el).textContent = n.c ? 'Closest: ' + n.c.n.toLowerCase() : ''; }
-      const v = EN.verdict(it, st.me);
-      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
+      const v = EN.verdict(it, st.me), im = EN.itemMix(it);
+      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>This piece:</b> ' + mixBar(im, true) : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
     };
     $('#hx', el).addEventListener('input', () => { hasColor = true; upd(); });
     el.addEventListener('input', upd); el.addEventListener('change', upd); upd();
@@ -277,12 +281,14 @@ function itemEditor(item) {
 // ---------- FIND ----------
 V.find = () => {
   const f = st.find, mine = EN.formula(st.me);
-  const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 });
+  const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 }), mx = f.ess ? [] : EN.mixes(st.me, { cat: f.cat });
   return `<h1>Find clothes</h1><p class="mute">Suggestions worked out from your essences and ${esc(EN.season(st.me.season)?.name || 'your season')}. Searches open on Vinted, Zara, H&amp;M, eBay and Google Shopping.</p>
   <div class="chips">${['', ...CATS].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
   <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span>
   <div class="links">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wish="${i}">+ Wishlist</a></div></div></div>`).join('') : '<p class="empty">No suggestions for that combination. Try another type.</p>'}</div>
+  ${mx.length ? `<h2>One piece, two essences</h2><p class="mute">The cut from one of your essences, the fabric from another.</p><div class="card">${mx.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.cutK)}">${essName(s.cutK)} cut</span> <span class="tag" style="--c:${essColor(s.fabK)}">${essName(s.fabK)} fabric</span>
+  <div class="links">${EN.shopLinks(s.query).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="#" data-wishm="${i}">+ Wishlist</a></div></div></div>`).join('')}</div>` : ''}
   <h2>Search yourself</h2><div class="card"><label class="f" for="q">What are you looking for?</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><div class="links" id="ql"></div></div>`;
 };
 V.findMount = v => {
@@ -290,18 +296,84 @@ V.findMount = v => {
   $$('[data-cat]', v).forEach(b => b.onclick = () => { st.find.cat = b.dataset.cat; render(); });
   $$('[data-ess]', v).forEach(b => b.onclick = () => { st.find.ess = b.dataset.ess; render(); });
   $$('[data-wish]', v).forEach(a => a.onclick = async e => { e.preventDefault(); const s = list[+a.dataset.wish]; await DB.put('items', { id: DB.uid(), pid: st.me.id, name: s.query, cat: s.cat, essence: s.k, hex: s.color?.h || '', place: ['Overdel', 'Kjole', 'Jakke', 'Smykke', 'Tilbehør'].includes(s.cat) ? 'ansigt' : 'krop', details: 0, flags: {}, price: '', status: 'wishlist', note: '', created: Date.now() }); await loadMine(); toast('Added to wishlist'); });
+  const mx = st.find.ess ? [] : EN.mixes(st.me, { cat: st.find.cat });
+  $$('[data-wishm]', v).forEach(a => a.onclick = async e => { e.preventDefault(); const s = mx[+a.dataset.wishm]; await DB.put('items', { id: DB.uid(), pid: st.me.id, name: s.query, cat: s.cat, essence: s.cutK, fabricEss: s.fabK, hex: s.color?.h || '', place: ['Overdel', 'Kjole', 'Jakke'].includes(s.cat) ? 'ansigt' : 'krop', details: 0, flags: {}, price: '', status: 'wishlist', note: '', created: Date.now() }); await loadMine(); toast('Added to wishlist'); });
   const q = $('#q', v); q.oninput = () => { $('#ql', v).innerHTML = q.value.trim() ? EN.shopLinks(q.value.trim()).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('') : ''; };
 };
 
 // ---------- GARDEROBE ----------
 V.garderobe = () => {
+  const tabs = `<div class="chips" style="margin-top:10px"><button class="chip${st.gtab === 'pieces' ? ' on' : ''}" data-gt="pieces">Pieces ${st.items.length}</button><button class="chip${st.gtab === 'outfits' ? ' on' : ''}" data-gt="outfits">Outfits ${outfits().length}</button></div>`;
+  if (st.gtab === 'outfits') return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="newo">New outfit</button></div>${tabs}${outfitsView()}`;
   const f = st.gar, items = st.items.filter(i => f === 'alle' || i.status === f);
-  return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="add">Add</button></div>
-  <div class="chips" style="margin-top:10px">${['alle', ...STATUS].map(s => `<button class="chip${f === s ? ' on' : ''}" data-st="${s}">${STATUS_LABEL[s] || s} <small>${s === 'alle' ? st.items.length : st.items.filter(i => i.status === s).length}</small></button>`).join('')}</div>
-  ${items.length ? `<div class="items">${items.map(i => `<button class="it" data-id="${i.id}"><span class="ph" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.photo)}" alt="">` : ''}</span><span class="tx"><b>${esc(i.name)}</b>${i.essence ? `<span class="tag" style="--c:${essColor(i.essence)}">${essName(i.essence)}</span> ` : ''}<small>${esc(STATUS_LABEL[i.status] || i.status)}${i.price ? ' · ' + esc(i.price) : ''}</small></span></button>`).join('')}</div>`
+  return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="add">Add</button></div>${tabs}
+  <div class="chips">${['alle', ...STATUS].map(s => `<button class="chip${f === s ? ' on' : ''}" data-st="${s}">${STATUS_LABEL[s] || s} <small>${s === 'alle' ? st.items.length : st.items.filter(i => i.status === s).length}</small></button>`).join('')}</div>
+  ${items.length ? `<div class="items">${items.map(i => `<button class="it" data-id="${i.id}"><span class="ph" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.photo)}" alt="">` : ''}</span><span class="tx"><b>${esc(i.name)}</b>${mixBar(EN.itemMix(i))}<small>${esc(STATUS_LABEL[i.status] || i.status)}${i.price ? ' · ' + esc(i.price) : ''}</small></span></button>`).join('')}</div>`
     : `<div class="empty"><p>Nothing here yet.</p><p>Take a photo of a piece you own or are considering, and get it assessed against your profile.</p></div>`}`;
 };
+const outfits = () => st.looks.filter(l => l.kind === 'outfit');
+const owned = () => st.items.filter(i => !st.ownOnly || i.status === 'own' || i.status === 'bought');
+// small stacked bar + labels showing essence percentages
+function mixBar(m, big) {
+  const e = Object.entries(m).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]);
+  if (!e.length) return '<small class="mute">No essence set</small><br>';
+  return `<div class="strip" style="height:${big ? 14 : 8}px;margin:4px 0">${e.map(([k, p]) => `<i style="flex:${p};--c:${essColor(k)}"></i>`).join('')}</div><small>${e.map(([k, p]) => `${essName(k)} ${p} %`).join(' · ')}</small><br>`;
+}
+function thumb(i) { return `<span class="ot" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.photo)}" alt="">` : ''}</span>`; }
+function analysisHtml(items) {
+  const a = EN.outfitAnalysis(items, st.me);
+  return `<div class="row between" style="margin-top:8px"><b>Match with your blend</b><span class="score">${a.score}</span></div>
+  <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${a.rows.map(r => `<tr><td><span class="dot" style="--c:${essColor(r.k)}"></span> ${essName(r.k)}</td><td>${r.out} %</td><td>${r.you} %</td></tr>`).join('')}</table>
+  ${a.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}`;
+}
+function outfitsView() {
+  const os = outfits(), canSuggest = owned().filter(i => i.essence || i.fabricEss).length >= 2;
+  return `<p class="mute">Put outfits together from your own clothes. Each one gets a full analysis: how many percent of each essence it holds, compared with your blend.</p>
+  <label class="row" style="min-height:40px;font-size:14px"><input type="checkbox" id="own" ${st.ownOnly ? 'checked' : ''} style="width:22px;height:22px"> Only pieces I own or have bought</label>
+  <p><button class="btn ghost small" id="sugg" ${canSuggest ? '' : 'disabled'}>Suggest outfits from my clothes</button></p><div id="sugbox"></div>
+  ${os.length ? os.map(o => { const items = o.items.map(id => st.items.find(i => i.id === id)).filter(Boolean); return `<div class="card"><div class="row between"><h3 style="margin:0">${esc(o.name)}</h3><small>${items.length} pieces</small></div>
+    <div class="othumbs">${items.map(thumb).join('')}</div>${mixBar(EN.outfitMix(items), true)}<details><summary>Full analysis</summary>${analysisHtml(items)}</details>
+    <div class="row" style="margin-top:8px"><button class="btn small ghost" data-eo="${o.id}">Edit</button><button class="btn small ghost" data-try="${o.id}">Try on AI-me</button><button class="btn small ghost" data-do="${o.id}">Delete</button></div></div>`; }).join('')
+    : '<div class="empty"><p>No outfits yet.</p><p>Tap New outfit, or let the app suggest some from your clothes.</p></div>'}`;
+}
+function outfitEditor(o) {
+  const cur = o ? structuredClone(o) : { id: DB.uid(), pid: st.me.id, kind: 'outfit', name: '', items: [], created: Date.now() };
+  const pool = owned(), sel = new Set(cur.items);
+  sheet(`<h2 style="margin-top:0">${o ? 'Edit outfit' : 'New outfit'}</h2>
+  <label class="f" for="on">Name</label><input type="text" id="on" value="${esc(cur.name)}" placeholder="E.g. Friday dinner">
+  ${pool.length ? CATS.filter(c => pool.some(i => i.cat === c)).map(c => `<h3 style="margin:14px 0 4px">${catLabel(c)}</h3><div class="rack">${pool.filter(i => i.cat === c).map(i => `<button class="pk${sel.has(i.id) ? ' on' : ''}" data-pk="${i.id}" style="--c:${esc(i.hex || '#ddd')}" ${i.photo ? `data-blob="${esc(i.photo)}"` : ''} aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>`).join('')
+    : '<p class="empty">No pieces yet. Add your own clothes under Pieces first.</p>'}
+  <div class="card" id="oan"></div>
+  <p><button class="btn wide" id="ok">Save outfit</button></p><button class="btn ghost wide" data-close>Cancel</button>`, el => {
+    const upd = () => { const items = [...sel].map(id => st.items.find(i => i.id === id)).filter(Boolean); $('#oan', el).innerHTML = items.length ? mixBar(EN.outfitMix(items), true) + analysisHtml(items) : '<p class="mute">Tap pieces above to build the outfit. The analysis updates as you go.</p>'; };
+    $$('[data-pk]', el).forEach(b => b.onclick = () => { const id = b.dataset.pk; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on'); upd(); });
+    upd(); hydrate(el);
+    $('#ok', el).onclick = async () => { if (!sel.size) { toast('Choose at least one piece'); return; } cur.items = [...sel]; cur.name = $('#on', el).value.trim() || 'Outfit'; await DB.put('looks', cur); await loadMine(); closeSheet(); render(); toast('Outfit saved'); };
+  });
+}
+const SPOT = { Overdel: [0.5, 0.36, 0.42], Underdel: [0.5, 0.62, 0.4], Kjole: [0.5, 0.5, 0.5], Jakke: [0.5, 0.38, 0.55], Sko: [0.5, 0.94, 0.3], Taske: [0.78, 0.55, 0.24], Smykke: [0.5, 0.24, 0.14], Tilbehør: [0.5, 0.28, 0.3] };
+function tryOn(items) {
+  const D = st.doll, ok = items.filter(i => i.cutout), z0 = { Underdel: 1, Kjole: 1, Overdel: 2, Sko: 2, Jakke: 3, Taske: 4, Smykke: 5, Tilbehør: 5 };
+  D.layers = ok.map(i => { const [x, y, w] = SPOT[i.cat] || [0.5, 0.5, 0.4]; return { uid: DB.uid(), item: i.id, x, y, w, r: 0, z: z0[i.cat] || 2, flip: false }; }); D.sel = null;
+  if (ok.length < items.length) toast(`${items.length - ok.length} piece(s) need a cut-out first`);
+  go('dukke');
+}
 V.garderobeMount = v => {
+  $$('[data-gt]', v).forEach(b => b.onclick = () => { st.gtab = b.dataset.gt; render(); });
+  if (st.gtab === 'outfits') {
+    $('#newo', v).onclick = () => outfitEditor();
+    $('#own', v).onchange = e => { st.ownOnly = e.target.checked; render(); };
+    $('#sugg', v).onclick = () => {
+      const res = EN.suggestOutfits(owned(), st.me, 3), box = $('#sugbox', v);
+      box.innerHTML = res.length ? res.map((r, i) => `<div class="card"><div class="row between"><h3 style="margin:0">Suggestion ${i + 1}</h3><span class="score">${r.an.score}</span></div><div class="othumbs">${r.items.map(thumb).join('')}</div><small>${r.items.map(x => esc(x.name)).join(' + ')}</small>${mixBar(r.an.mix, true)}<button class="btn small" data-keep="${i}">Save this outfit</button></div>`).join('') : '<p class="mute">Not enough pieces with an essence set. You need at least a dress, or a top and a bottom.</p>';
+      hydrate(box);
+      $$('[data-keep]', box).forEach(b => b.onclick = async () => { const r = res[+b.dataset.keep]; await DB.put('looks', { id: DB.uid(), pid: st.me.id, kind: 'outfit', name: 'Suggested outfit', items: r.items.map(x => x.id), created: Date.now() }); await loadMine(); render(); toast('Outfit saved'); });
+    };
+    $$('[data-eo]', v).forEach(b => b.onclick = () => outfitEditor(outfits().find(o => o.id === b.dataset.eo)));
+    $$('[data-try]', v).forEach(b => b.onclick = () => { const o = outfits().find(x => x.id === b.dataset.try); tryOn(o.items.map(id => st.items.find(i => i.id === id)).filter(Boolean)); });
+    $$('[data-do]', v).forEach(b => b.onclick = async () => { if (b.dataset.sure) { await DB.del('looks', b.dataset.do); await loadMine(); render(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } });
+    return;
+  }
   $('#add', v).onclick = () => itemEditor();
   $$('[data-st]', v).forEach(b => b.onclick = () => { st.gar = b.dataset.st; render(); });
   $$('[data-id]', v).forEach(b => b.onclick = () => itemEditor(st.items.find(i => i.id === b.dataset.id)));
@@ -320,10 +392,31 @@ V.muser = () => {
   <div class="chips">${[['', 'All essences'], ...ES().order.map(k => [k, essName(k)])].map(([k, t]) => `<button class="chip${m.ess === k ? ' on' : ''}" data-me="${k}">${t}</button>`).join('')}</div>
   ${list.slice(0, 40).map(({ x, s }) => museCard(x, s, savedIds.has(x.id))).join('') || '<p class="empty">No muses here yet.</p>'}`;
 };
+// Photos come from Wikipedia (freely licensed portraits). For film characters we show the actress.
+const WIKI_FIX = { 'Princess Diana': 'Diana, Princess of Wales', 'Princess Catherine': 'Catherine, Princess of Wales', 'Jacqueline Kennedy': 'Jacqueline Kennedy Onassis', 'Iman': 'Iman (model)', 'Twiggy': 'Twiggy' };
+function wikiTitle(x) { const n = x.kind === 'film' ? (x.source.split(' - ').pop() || x.name) : x.name; return WIKI_FIX[n] || n; }
+let wcache = {}; try { wcache = JSON.parse(localStorage.getItem('stil.wimg') || '{}'); } catch (e) {}
+async function wikiImg(title) {
+  if (title in wcache) return wcache[title];
+  try {
+    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
+    const d = r.ok ? await r.json() : null, src = d?.thumbnail?.source || '';
+    wcache[title] = src && src.startsWith('https://') ? { src, page: d?.content_urls?.mobile?.page || '' } : null;
+    try { localStorage.setItem('stil.wimg', JSON.stringify(wcache)); } catch (e) {}
+    return wcache[title];
+  } catch (e) { return null; }
+}
+const museIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(async en => {
+  if (!en.isIntersecting) return; const fig = en.target; museIO.unobserve(fig);
+  const w = await wikiImg(fig.dataset.wiki); if (!w) return;
+  const img = new Image(); img.alt = fig.dataset.wiki; img.referrerPolicy = 'no-referrer'; img.src = w.src; img.onload = () => fig.querySelector('.ph0').replaceWith(img);
+  const cap = fig.querySelector('figcaption'); cap.textContent = 'Wikipedia'; if (w.page.startsWith('https://')) { const a = document.createElement('a'); a.href = w.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Photo: Wikipedia'; cap.replaceChildren(a); }
+}), { rootMargin: '300px' }) : null;
 function museCard(x, s, saved) {
   const top = EN.sorted(x.essences).filter(([, p]) => p > 0).slice(0, 3);
   const note = st.saved.find(o => o.museId === x.id)?.note || '';
-  return `<div class="card muse"><div><h3 style="margin:0">${esc(x.name)}</h3><small>${esc(x.source)}${x.era ? ' · ' + esc(x.era) : ''}</small></div><div class="score" title="Match">${s}</div>
+  const who = wikiTitle(x);
+  return `<div class="card muse"><figure class="mimg" data-wiki="${esc(who)}"><span class="ph0" style="background:linear-gradient(160deg,${esc((x.colors || ['#ddd'])[0])},${esc((x.colors || ['#ddd', '#bbb'])[1] || '#bbb')})"></span><figcaption></figcaption></figure><div><h3 style="margin:0">${esc(x.name)}</h3><small>${esc(x.source)}${x.era ? ' · ' + esc(x.era) : ''}</small></div><div class="score" title="Match">${s}</div>
   <div style="grid-column:1/-1"><div class="row" style="gap:6px;margin:4px 0 8px">${(x.colors || []).map(c => `<span class="dot" style="--c:${esc(c)}"></span>`).join('')} ${top.map(([k, p]) => `<span class="tag" style="--c:${essColor(k)}">${essName(k)} ${p}</span>`).join(' ')}</div>
   <p><b>Borrow:</b> ${esc(x.borrow)}</p>${x.scenes ? `<p class="mute">${esc(x.scenes)}</p>` : ''}
   <div class="links">${(x.pieces || []).map(q => `<a href="${EN.shopLinks(q)[0][1]}" target="_blank" rel="noopener">${esc(q)}</a>`).join('')}</div>
@@ -331,6 +424,7 @@ function museCard(x, s, saved) {
   ${note ? `<p class="mute" style="margin-top:8px">Your note: ${esc(note)}</p>` : ''}</div></div>`;
 }
 V.muserMount = v => {
+  if (museIO) $$('.mimg', v).forEach(f => museIO.observe(f));
   $$('[data-kind]', v).forEach(b => b.onclick = () => { st.mus.kind = b.dataset.kind; st.mus.saved = false; render(); });
   $('#sv', v).onclick = () => { st.mus.saved = !st.mus.saved; render(); };
   $$('[data-me]', v).forEach(b => b.onclick = () => { st.mus.ess = b.dataset.me; render(); });
@@ -347,19 +441,19 @@ V.muserMount = v => {
 // ---------- DOLL ----------
 V.dukke = () => {
   const p = st.me;
-  if (!p.body) return `<h1>Dress-up doll</h1><div class="card"><p>Add a full-length photo of yourself. Then you can drag clothes from your wardrobe onto yourself and see how they look before you buy.</p>
+  if (!p.body) return `<h1>AI-me</h1><div class="card"><p>Add a full-length photo of yourself. Then you can drag clothes from your wardrobe onto yourself and see how they look before you buy.</p>
   <p class="mute">Best: stand straight, whole body in frame, plain background and close-fitting clothes.</p><label class="btn">Choose photo<input type="file" accept="image/*" id="bodyIn" hidden></label></div>`;
   const ready = st.items.filter(i => i.cutout), raw = st.items.filter(i => i.photo && !i.cutout);
   const sel = st.doll.layers.find(l => l.uid === st.doll.sel);
-  return `<h1>Dress-up doll</h1>
+  return `<h1>AI-me</h1>
   <div class="stage" id="stage"><img class="body" data-blob="${esc(p.body)}" alt="You">${st.doll.layers.map(l => `<img class="layer${l.uid === st.doll.sel ? ' sel' : ''}" data-l="${l.uid}" data-blob="${esc(st.items.find(i => i.id === l.item)?.cutout || '')}" alt="" draggable="false" style="${layerStyle(l)}">`).join('')}</div>
   <p class="mute" style="margin:6px 0">Drag the clothes into place. Pinch with two fingers to scale and rotate.</p>
   ${sel ? `<div class="card"><label class="f">Size</label><input type="range" id="lw" min="0.05" max="1.6" step="0.01" value="${sel.w}"><label class="f">Rotation</label><input type="range" id="lr" min="-180" max="180" step="1" value="${sel.r}">
   <div class="row" style="margin-top:10px"><button class="btn small ghost" id="lf">Flip</button><button class="btn small ghost" id="lu">Forward</button><button class="btn small ghost" id="ld">Backward</button><button class="btn small ghost" id="lx">Remove</button></div></div>` : ''}
-  <h3>Ready for the doll</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
+  <h3>Ready for AI-me</h3>${ready.length ? `<div class="rack">${ready.map(i => `<button data-add="${i.id}" data-blob="${esc(i.cutout)}" aria-label="${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">No cut-outs yet. Cut out a piece below.</p>'}
   ${raw.length ? `<h3>Cut out from your wardrobe</h3><div class="rack">${raw.map(i => `<button data-cut="${i.id}" data-blob="${esc(i.photo)}" aria-label="Cut out ${esc(i.name)}"><span>${esc(i.name)}</span></button>`).join('')}</div>` : '<p class="mute">Add clothes with a photo in your Wardrobe to try them on.</p>'}
   <div class="row" style="margin-top:12px"><button class="btn small" id="save" ${st.doll.layers.length ? '' : 'disabled'}>Save look</button><button class="btn small ghost" id="clr" ${st.doll.layers.length ? '' : 'disabled'}>Clear</button></div>
-  ${st.looks.length ? `<h2>My looks</h2>${st.looks.map(l => `<div class="card row between"><span><b>${esc(l.name)}</b><br><small>${l.layers.length} pieces</small></span><span class="row"><button class="btn small ghost" data-look="${l.id}">Show</button><button class="btn small ghost" data-dlook="${l.id}">Delete</button></span></div>`).join('')}` : ''}`;
+  ${st.looks.filter(l => !l.kind).length ? `<h2>My looks</h2>${st.looks.filter(l => !l.kind).map(l => `<div class="card row between"><span><b>${esc(l.name)}</b><br><small>${l.layers.length} pieces</small></span><span class="row"><button class="btn small ghost" data-look="${l.id}">Show</button><button class="btn small ghost" data-dlook="${l.id}">Delete</button></span></div>`).join('')}` : ''}`;
 };
 const layerStyle = l => `left:${l.x * 100}%;top:${l.y * 100}%;width:${l.w * 100}%;z-index:${l.z};transform:translate(-50%,-50%) rotate(${l.r}deg) scaleX(${l.flip ? -1 : 1})`;
 V.dukkeMount = v => {
@@ -446,7 +540,7 @@ function cutoutEditor(item) {
       if (x1 <= x0) { toast('There is nothing left to save'); return; }
       const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
       const blob = await new Promise(r => c2.toBlob(r, 'image/png'));
-      item.cutout = await DB.putBlob(blob); await DB.put('items', item); await loadMine(); closeSheet(); render(); toast('The cut-out is ready for the doll');
+      item.cutout = await DB.putBlob(blob); await DB.put('items', item); await loadMine(); closeSheet(); render(); toast('The cut-out is ready for AI-me');
     };
   });
 }

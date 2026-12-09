@@ -315,3 +315,16 @@ window.GENERAL_AVOID = [
   'If you cannot point to your main essences in the outfit, or the rest is not calm, simplify.',
   'Your colour season decides the colours near your face. Your essences decide shape, fabric and pattern. Do not let an essence pull you into colours outside your season near the face.'
 ];
+
+// An essence does not have to be a whole garment. It can live only in the cut
+// or only in the fabric (or pattern) of a piece. Words used to build mixed pieces.
+window.ESSENCE_PARTS = {
+  classic:  { cut: ['tailored', 'straight-cut', 'pressed'], fabric: ['fine wool', 'silk twill', 'wool crepe'], print: ['houndstooth', 'pinstripe'] },
+  romantic: { cut: ['wrap', 'draped', 'ruched'], fabric: ['velvet', 'silk satin', 'lace', 'cashmere'], print: ['tone-on-tone rose jacquard'] },
+  dramatic: { cut: ['strong-shoulder', 'long-line', 'oversized'], fabric: ['patent', 'metallic', 'glossy leather'], print: ['large abstract print'] },
+  natural:  { cut: ['relaxed', 'easy'], fabric: ['linen', 'raw silk', 'suede', 'denim'], print: ['woven texture'] },
+  hs:       { cut: ['cropped', 'asymmetric'], fabric: ['crisp poplin'], print: ['small dot print'] },
+  youthful: { cut: ['puff sleeve', 'babydoll'], fabric: ['fine cotton lawn'], print: ['ditsy floral'] },
+  angelic:  { cut: ['floating', 'cascading'], fabric: ['chiffon', 'organza'], print: ['watercolour print'] }
+};
+window.GARMENT_NOUN = { Jakke: 'jacket', Overdel: 'blouse', Underdel: 'skirt', Kjole: 'dress', Sko: 'pumps', Taske: 'bag' };
