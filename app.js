@@ -370,6 +370,7 @@ function itemEditor(item, status = 'considering') {
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
+  <div id="cutpv" class="checker" style="${it.cutout ? '' : 'display:none;'}border-radius:12px;padding:8px;margin:0 0 8px;text-align:center"><img ${it.cutout ? `data-blob="${esc(it.cutout)}"` : ''} alt="Cut-out" style="max-height:220px;max-width:100%"><div class="mute" style="font-size:12px">Cut out, ready for AI-me</div></div>
   <label class="f" for="nm">What is it?</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
   <p class="mute" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
   <div id="read" class="readout"></div>
@@ -406,7 +407,7 @@ function itemEditor(item, status = 'considering') {
         it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
         readout(); upd();
         help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
-        let c = await cutAt(blob, r.point, r.box); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) pendingCut = c;
+        let c = await cutAt(blob, r.point, r.box); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; const pv = $('#cutpv', el); pv.querySelector('img').src = URL.createObjectURL(c); pv.style.display = 'block'; clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
       } catch (err) {
         help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
