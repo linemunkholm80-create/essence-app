@@ -33,6 +33,15 @@
     if (cat === 'Sko' || cat === 'Tilbehør') return { cut: 'shape', fabric: 'material', pattern: 'pattern', hint: 'Add a word about the shape or material, e.g. pointed, chunky, sleek, suede, patent leather.' };
     return { cut: 'cut', fabric: 'fabric', pattern: 'pattern', hint: 'Add a word about the cut or fabric, e.g. tailored, draped, oversized, velvet, linen.' };
   }
+  // Plain-language "how much of this essence suits you", used in the piece assessment.
+  function howMuch(p) {
+    if (p >= 50) return `a big part of you (${p} %). It suits you fully, so wear as much of it as you like.`;
+    if (p >= 35) return `a large part of you (${p} %). It suits you and can make up about half of an outfit.`;
+    if (p >= 20) return `a clear part of you (${p} %). It suits you as one of the main pieces in an outfit.`;
+    if (p >= 15) return `a smaller part of you (${p} %). It suits you as one piece, worn with pieces from your bigger essences.`;
+    if (p >= 10) return `a small part of you (${p} %). Best as one accessory or one small piece in the outfit.`;
+    return `only a tiny part of you (${p} %). Best as a small detail, so a whole piece like this is a lot.`;
+  }
   function verdict(item, profile) {
     const out = [], se = season(profile.season);
     const add = (lvl, t) => out.push({ lvl, t });
@@ -41,27 +50,27 @@
     const seen = new Set();
     for (const [f, role] of parts) {
       const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
-      if (p === 0) add('bad', `The ${role} is ${info.name}, which is not in your blend. ${info.avoidIf0}`);
-      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `${info.name} in the ${role}. ${info.name} is ${p} % of you, so: ${dosage(p).text.charAt(0).toLowerCase() + dosage(p).text.slice(1)}`);
+      if (p === 0) add('bad', `The ${role} is ${info.name}, and ${info.name} is not one of your essences, so it will probably not feel like you. ${info.avoidIf0}`);
+      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}, which is ${p < 15 && role !== PW.cut ? `a small part of you (${p} %). Only in the ${role}, that is a nice small dose.` : howMuch(p)}`);
       seen.add(k);
     }
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
-      add('good', 'Nice mix: two of your essences meet in one piece, which is a subtle way to wear them.');
+      add('good', 'Good mix: two of your essences in one piece. That is an easy way to wear both.');
     for (const k of ['youthful', 'angelic', 'dramatic', 'romantic', 'natural', 'hs', 'classic']) {
-      if (item.flags?.[k] && !(+profile.essences?.[k])) add('bad', `The piece has ${E().list[k].name} traits, which are not in your blend. ${E().list[k].avoidIf0}`);
+      if (item.flags?.[k] && !(+profile.essences?.[k])) add('bad', `The piece has ${E().list[k].name} touches, and ${E().list[k].name} is not one of your essences. ${E().list[k].avoidIf0}`);
     }
-    if (item.details >= 3) add('bad', `${item.details} decorative details on one piece is too much. Stick to one or two.`);
-    else if (item.details) add('good', `${item.details} decorative detail${item.details > 1 ? 's' : ''} ${item.details > 1 ? 'are' : 'is'} just right.`);
+    if (item.details >= 3) add('bad', `${item.details} decorative details on one piece is a lot. One or two is better for you.`);
+    else if (item.details) add('good', `${item.details} decorative detail${item.details > 1 ? 's' : ''}, which is just right.`);
     if (item.hex && se) {
       const face = item.place === 'ansigt';
       const av = nearest(item.hex, se.avoid || []), pal = nearest(item.hex, allColors(se)), L = lab(item.hex)[0];
-      if (av.c && av.d < 14 && av.d < pal.d) add(face ? 'bad' : 'ok', face ? `The colour resembles ${av.c.n.toLowerCase()}, which ${se.name} should avoid near the face. ${av.c.why || ''}` : `The colour resembles ${av.c.n.toLowerCase()}. Lower down on the body it works.`);
-      else if (pal.d < 12) add('good', `The colour is in your palette (close to ${pal.c.n.toLowerCase()}).`);
-      else if (pal.d < 22) add('ok', `The colour is close to ${pal.c.n.toLowerCase()} in your palette.`);
-      else add(face ? 'warn' : 'ok', `The colour is outside your palette. The closest is ${pal.c.n.toLowerCase()}.${face ? ' Wear it lower down or with a palette colour near the face.' : ''}`);
-      if (face && se.value > 0.3 && L < 28) add('warn', `A very dark colour near the face for ${se.name}. An open neckline and light jewellery help. ${se.black || ''}`);
-      out.push({ lvl: 'info', t: 'Metal: ' + metalFor(item.hex, se) });
+      if (av.c && av.d < 14 && av.d < pal.d) add(face ? 'bad' : 'ok', face ? `The colour is close to ${av.c.n.toLowerCase()}, which is hard for your season (${se.name}) near the face.${av.c.why ? ' It is ' + av.c.why.replace(/\.$/, '') + '.' : ''}` : `The colour is close to ${av.c.n.toLowerCase()}, which is hard for your season near the face, but fine lower down on the body like here.`);
+      else if (pal.d < 12) add('good', `The colour is in your palette (${pal.c.n.toLowerCase()}), so it suits you.`);
+      else if (pal.d < 22) add('ok', `The colour is near ${pal.c.n.toLowerCase()} from your palette, so it works.`);
+      else add(face ? 'warn' : 'ok', `The colour is not in your palette (your nearest colour is ${pal.c.n.toLowerCase()}).${face ? ' Wear it lower down on the body, or put a colour from your palette near your face.' : ' Lower down on the body, that is fine.'}`);
+      if (face && se.value > 0.3 && L < 28 && !out.some(o => o.lvl === 'bad' && o.t.startsWith('The colour'))) add('warn', `Very dark colours near the face are hard for your season (${se.name}). An open neckline and light jewellery help. ${se.black || ''}`);
+      out.push({ lvl: 'info', t: 'Metal that goes with it: ' + metalFor(item.hex, se) });
     }
     const worst = out.some(o => o.lvl === 'bad') ? 'bad' : out.some(o => o.lvl === 'warn') ? 'warn' : 'good';
     return { lines: out, overall: worst, label: { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
