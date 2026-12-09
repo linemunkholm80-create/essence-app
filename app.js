@@ -343,7 +343,7 @@ function guessPiece(name) {
   let cat = '', at = -1;
   for (const [c, ws] of TYPE_WORDS) for (const w of ws) { const i = t.lastIndexOf(' ' + w); if (i > at && has(w)) { at = i; cat = c; } }
   if (cat === 'Kjole' && isMan()) cat = 'Overdel';
-  const words = EN.findWords(name), best = kinds => { const tot = {}; words.filter(w => kinds.includes(w.k)).forEach(w => Object.entries(w.e).forEach(([k, v]) => tot[k] = (tot[k] || 0) + v * (w.k === 'piece' ? 0.4 : 1))); const b = Object.entries(tot).sort((a, b) => b[1] - a[1])[0]; return b ? b[0] : ''; };
+  const words = EN.findWords(name), best = kinds => { const tot = {}; words.filter(w => kinds.includes(w.k)).forEach(w => Object.entries(w.e).forEach(([k, v]) => tot[k] = (tot[k] || 0) + v * (w.k === 'piece' ? 0.4 : 1))); const b = Object.entries(tot).sort((a, b) => b[1] - a[1])[0]; return b && b[1] >= 1 ? b[0] : ''; };
   const why = kinds => words.filter(w => kinds.includes(w.k)).map(w => w.w).join(', ');
   const face = /\b(ring|bracelet|watch|armbånd|cufflinks|belt|bælte|gloves|handsker)\b/.test(t) ? 'tilbehør' : /\b(scarf|hat|beret|tørklæde|sunglasses|glasses|solbriller|tie|slips)\b/.test(t) ? 'ansigt' : '';
   const place = face || ({ Overdel: 'ansigt', Kjole: 'ansigt', Jakke: 'ansigt', Smykke: 'ansigt', Underdel: 'krop', Sko: 'krop', Taske: 'tilbehør', 'Tilbehør': 'tilbehør' })[cat] || '';
@@ -388,13 +388,13 @@ function itemEditor(item, status = 'considering') {
     const upd = () => {
       it.name = $('#nm', el).value; it.cat = $('#ct', el).value; it.place = $('#pl', el).value; it.essence = $('#es', el).value; it.fabricEss = $('#ef', el).value; it.printEss = $('#ep', el).value;
       it.details = +$('#dt', el).value || 0; it.hex = hasColor ? $('#hx', el).value.toUpperCase() : ''; it.price = $('#pr', el).value; it.status = $('#stt', el).value; it.note = $('#nt', el).value;
-      it.flags = {}; $$('[data-fl]', el).forEach(c => { if (c.checked) it.flags[c.dataset.fl] = true; });
+      it.manual = [...touched]; it.flags = {}; $$('[data-fl]', el).forEach(c => { if (c.checked) it.flags[c.dataset.fl] = true; });
       const se = EN.season(st.me.season);
       if (it.hex && se) { const n = EN.nearest(it.hex, EN.allColors(se)); $('#hxn', el).textContent = n.c ? 'Closest: ' + n.c.n.toLowerCase() : ''; }
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
-      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>This piece:</b> ' + mixBar(im, true) : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
+      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
     };
-    const touched = new Set(item ? ['ct', 'pl', 'es', 'ef', 'ep'] : []);
+    const touched = new Set(item?.manual || []);
     ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => $('#' + id, el).addEventListener('change', () => touched.add(id)));
     const readout = () => {
       const lab = { ansigt: 'near the face', krop: 'lower down', 'tilbehør': 'accessory' }, g = guessPiece($('#nm', el).value);
@@ -408,9 +408,10 @@ function itemEditor(item, status = 'considering') {
       if (!touched.has('es')) $('#es', el).value = g.essence;
       if (!touched.has('ef')) $('#ef', el).value = g.fabricEss;
       if (!touched.has('ep')) $('#ep', el).value = g.printEss;
-      if (!item) { const fl = new Set(g.words.flatMap(w => Object.entries(w.e).filter(([, v]) => v >= 2).map(([k]) => k))); $$('[data-fl]', el).forEach(c => c.checked = fl.has(c.dataset.fl)); }
+      if (!item) { const fl = new Set(g.words.flatMap(w => Object.entries(w.e).filter(([, v]) => v >= 3).map(([k]) => k))); $$('[data-fl]', el).forEach(c => c.checked = fl.has(c.dataset.fl)); }
     };
     $('#nm', el).addEventListener('input', guess);
+    if (item) guess();   // re-read older pieces with the current rules (fields set by hand are kept)
     $('#ct', el).addEventListener('change', () => { if (!touched.has('pl')) { touched.delete('ct'); guess(); touched.add('ct'); } });
     el.addEventListener('input', readout); el.addEventListener('change', readout);
     // read the main colour from the photo automatically (centre of the piece)

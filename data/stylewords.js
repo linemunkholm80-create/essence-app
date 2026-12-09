@@ -80,7 +80,7 @@ window.STYLE_WORDS = [
   { w: 'v-neck', da: ['v-hals', 'dyb v'], k: 'cut', e: { romantic: 2, dramatic: 1 } },
   { w: 'turtleneck', da: ['rullekrave'], k: 'cut', e: { classic: 3 } },
   { w: 'collar', da: ['krave'], k: 'cut', e: { classic: 3 } },
-  { w: 'puff sleeves', da: ['pufærmer', 'puffærmer'], k: 'cut', e: { youthful: 2, romantic: 1, dramatic: 1 } },
+  { w: 'puff sleeves', da: ['pufærmer', 'puffærmer', 'puff sleeve', 'puffed sleeves', 'puff shoulders', 'pufskuldre'], k: 'cut', e: { romantic: 2, dramatic: 2, youthful: 1 } },
   { w: 'cape', da: ['kappe'], k: 'cut', e: { dramatic: 3 } },
   { w: 'peplum', da: [], k: 'cut', e: { classic: 1, romantic: 1, hs: 1 } },
   { w: 'babydoll', da: [], k: 'cut', e: { youthful: 3 } },
