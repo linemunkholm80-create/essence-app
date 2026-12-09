@@ -102,9 +102,9 @@ const ANALYZE_SCHEMA = {
     name: { type: 'string', description: 'Short everyday English name with colour, cut and fabric, e.g. "white leather low-top sneakers", "dusty pink silk wrap blouse"' },
     cat: { type: 'string', enum: ['Overdel', 'Underdel', 'Kjole', 'Jakke', 'Sko', 'Taske', 'Smykke', 'Tilbehør'], description: 'Overdel=top/shirt/blouse/knit, Underdel=trousers/skirt/shorts, Kjole=dress/jumpsuit, Jakke=jacket/coat/blazer, Sko=shoes, Taske=bag, Smykke=jewellery, Tilbehør=other accessory' },
     place: { type: 'string', enum: ['ansigt', 'krop', 'tilbehør'], description: 'ansigt = worn near the face (tops, dresses, jackets, scarves, necklaces, earrings); krop = lower body (trousers, skirts, shoes); tilbehør = bags, belts, rings, bracelets' },
-    cut: { ...essEnum, description: 'the essence the cut/shape expresses most' },
-    fabric: { ...essEnum, description: 'the essence the fabric/texture expresses most' },
-    pattern: { ...essEnum, description: "the essence of the pattern, or 'none' if plain" },
+    cut: { ...essEnum, description: 'the essence the cut/shape expresses most (for jewellery: the design)' },
+    fabric: { ...essEnum, description: 'the essence the fabric/texture expresses most (for jewellery, shoes and bags: the material, e.g. metal, pearls, leather)' },
+    pattern: { ...essEnum, description: "the essence of the pattern (for jewellery: the stones and surface), or 'none' if plain" },
     mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'how much of each essence the piece expresses as a whole, integers summing to 100; usually 1 to 3 essences' },
     hex: { type: 'string', description: 'main colour of the piece itself as #RRGGBB, corrected for lighting (white shoes are white even in shade)' },
     colour: { type: 'string', description: 'plain colour name, e.g. white, cream, navy, dusty pink' },
@@ -119,7 +119,7 @@ const ANALYZE_SYSTEM = `You look at a photo of one clothing item, shoe, bag, pie
 If several things are visible (e.g. sneakers worn with jeans), describe the most prominent single piece that is not skin, and say which in the name.
 Essences, in short (your own judgement, do not quote any source):
 ${E.order.map(k => `- ${k}: ${E.list[k].core}`).join('\n')}
-Judge essences from shape, scale, line, fabric, texture, pattern and details, never from colour. A plain piece usually leans to one or two essences; give a realistic blend in "mix".`;
+Judge essences from shape, scale, line, fabric, texture, pattern and details, never from colour. For jewellery, talk about design, scale, metal, stones and finish, never fabric or garment. A plain piece usually leans to one or two essences; give a realistic blend in "mix".`;
 
 async function analyze(req, res) {
   res.setHeader('Content-Type', 'application/json');

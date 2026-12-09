@@ -27,19 +27,25 @@
 
   // ---------- assessing a piece of clothing ----------
   // item: {essence, hex, place: 'ansigt'|'krop'|'tilbehør', details, flags:{}}
+  // What the three parts of a piece are called: clothes have cut/fabric/pattern, jewellery has design/material/stones.
+  function partWords(cat) {
+    if (cat === 'Smykke') return { cut: 'design', fabric: 'material', pattern: 'stones', hint: 'Add a word about the design or material, e.g. delicate, chunky, geometric, pearls, hammered gold.' };
+    if (cat === 'Sko' || cat === 'Tilbehør') return { cut: 'shape', fabric: 'material', pattern: 'pattern', hint: 'Add a word about the shape or material, e.g. pointed, chunky, sleek, suede, patent leather.' };
+    return { cut: 'cut', fabric: 'fabric', pattern: 'pattern', hint: 'Add a word about the cut or fabric, e.g. tailored, draped, oversized, velvet, linen.' };
+  }
   function verdict(item, profile) {
     const out = [], se = season(profile.season);
     const add = (lvl, t) => out.push({ lvl, t });
     // An essence can sit in the whole piece, only in the cut, only in the fabric or only in the pattern.
-    const parts = [['essence', 'cut'], ['fabricEss', 'fabric'], ['printEss', 'pattern']].filter(([f]) => item[f]);
+    const PW = partWords(item.cat), parts = [['essence', PW.cut], ['fabricEss', PW.fabric], ['printEss', PW.pattern]].filter(([f]) => item[f]);
     const seen = new Set();
     for (const [f, role] of parts) {
       const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
       if (p === 0) add('bad', `The ${role} is ${info.name}, which is not in your blend. ${info.avoidIf0}`);
-      else if (!seen.has(k)) add(p >= 15 || role !== 'cut' ? 'good' : 'ok', `${info.name} in the ${role}. ${info.name} is ${p} % of you, so: ${dosage(p).text.charAt(0).toLowerCase() + dosage(p).text.slice(1)}`);
+      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `${info.name} in the ${role}. ${info.name} is ${p} % of you, so: ${dosage(p).text.charAt(0).toLowerCase() + dosage(p).text.slice(1)}`);
       seen.add(k);
     }
-    if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. Add a word about the cut or fabric, e.g. tailored, draped, oversized, velvet, linen.');
+    if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Nice mix: two of your essences meet in one piece, which is a subtle way to wear them.');
     for (const k of ['youthful', 'angelic', 'dramatic', 'romantic', 'natural', 'hs', 'classic']) {
@@ -336,5 +342,5 @@
     return out;
   }
 
-  window.Engine = { findWords, translateWord, wordsMix, gemsFor, jewelLinks, museWishParts, museParts, itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
+  window.Engine = { partWords, findWords, translateWord, wordsMix, gemsFor, jewelLinks, museWishParts, museParts, itemMix, outfitMix, outfitAnalysis, suggestOutfits, hexRgb, rgbHex, lab, dE, season, allColors, nearest, sorted, dosage, formula, avoids, verdict, slots, suggestions, mixes, shopLinks, museScore, scoreEssenceQuiz, scoreSeasonQuiz, trainFromExample, toPercents };
 })();

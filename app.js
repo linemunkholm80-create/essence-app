@@ -389,14 +389,14 @@ function itemEditor(item, status = 'considering') {
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
   <label class="f" for="nm">What is it?</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
-  <p class="mute" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
+  <p class="mute" id="pwhint" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
   <div id="read" class="readout"></div>
   <details id="adj"><summary>Adjust what the app read</summary>
   <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${cats().map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
   <div><label class="f" for="pl">Placement</label><select id="pl">${[['ansigt', 'Near the face'], ['krop', 'Lower down'], ['tilbehør', 'Accessory']].map(([k, t]) => `<option value="${k}"${it.place === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
-  <p class="mute" style="margin:14px 0 0">An essence can sit in the whole piece, or only in the cut, the fabric or the pattern. A tailored blazer in velvet is Classic in the cut and Romantic in the fabric.</p>
-  <div class="grid2"><div><label class="f" for="es">Cut / shape</label>${essSelect('es', it.essence)}</div><div><label class="f" for="ef">Fabric</label>${essSelect('ef', it.fabricEss)}</div></div>
-  <label class="f" for="ep">Pattern</label>${essSelect('ep', it.printEss, 'No pattern / not sure')}
+  <p class="mute" id="pwexp" style="margin:14px 0 0"></p>
+  <div class="grid2"><div><label class="f" for="es" id="lb-es">Cut / shape</label>${essSelect('es', it.essence)}</div><div><label class="f" for="ef" id="lb-ef">Fabric</label>${essSelect('ef', it.fabricEss)}</div></div>
+  <label class="f" for="ep" id="lb-ep">Pattern</label>${essSelect('ep', it.printEss, 'No pattern / not sure')}
   <label class="f">What does the piece have? (tick all that apply)</label>${FLAGS.map(([k, t]) => `<label class="row" style="min-height:40px"><input type="checkbox" data-fl="${k}"${it.flags[k] ? ' checked' : ''} style="width:22px;height:22px"> ${t}</label>`).join('')}
   <div class="grid2"><div><label class="f" for="dt">Decorative details</label><input type="number" inputmode="numeric" id="dt" min="0" max="9" value="${it.details || 0}"></div></div></details>
   <div class="grid2"><div><label class="f" for="hx">Colour</label><div class="row" style="flex-wrap:nowrap"><input type="color" id="hx" value="${esc(it.hex || '#d4a5a5')}" style="width:52px;height:46px;border:0;background:none;padding:0"><small id="hxn" class="mute"></small></div></div><div></div></div>
@@ -415,7 +415,7 @@ function itemEditor(item, status = 'considering') {
       const help = $('#pickhelp', el), nm = $('#nm', el); help.textContent = 'The app is looking at the photo…';
       try {
         const r = await analyzePhoto(blob, nm.dataset.auto ? '' : nm.value.trim());
-        if (!r.found) { help.textContent = 'The app could not see a piece of clothing on the photo.'; return; }
+        if (!r.found) { help.textContent = 'The app could not see a piece of clothing or jewellery on the photo.'; return; }
         if (!light && (!nm.value.trim() || nm.dataset.auto || !isNew)) { nm.value = r.name; nm.dataset.auto = '1'; }
         const ne = x => x === 'none' ? '' : x;
         if (!light) { $('#ct', el).value = r.cat; $('#pl', el).value = r.place; $('#es', el).value = ne(r.cut); $('#ef', el).value = ne(r.fabric); $('#ep', el).value = ne(r.pattern); $('#dt', el).value = r.details || 0;
@@ -458,7 +458,11 @@ function itemEditor(item, status = 'considering') {
     const readout = () => {
       const lab = { ansigt: 'near the face', krop: 'lower down', 'tilbehør': 'accessory' }, g = guessPiece($('#nm', el).value);
       const part = (id, label, why) => { const v = $('#' + id, el).value; return v ? `<span class="tag" style="--c:${essColor(v)}">${label}: ${essName(v)}${why && !touched.has(id) ? ' (' + esc(why) + ')' : ''}</span>` : ''; };
-      $('#read', el).innerHTML = $('#nm', el).value.trim() ? `<div class="row" style="gap:6px;margin-top:8px"><span class="tag">${catLabel($('#ct', el).value)} · ${lab[$('#pl', el).value] || ''}</span>${part('es', 'Cut', g.why.cut)}${part('ef', 'Fabric', g.why.fabric)}${part('ep', 'Pattern', g.why.print)}</div>${!$('#es', el).value && !$('#ef', el).value ? '<p class="mute" style="font-size:13px;margin:6px 0 0">Add a word about the cut or fabric, e.g. tailored, draped, velvet, linen.</p>' : ''}` : '';
+      const PW = EN.partWords($('#ct', el).value), C = cap;
+      $('#lb-es', el).textContent = C(PW.cut); $('#lb-ef', el).textContent = C(PW.fabric); $('#lb-ep', el).textContent = C(PW.pattern);
+      $('#pwhint', el).textContent = `Describe the ${PW.cut}, ${PW.fabric} and ${PW.pattern} in a few words. The app works out the rest.`;
+      $('#pwexp', el).textContent = $('#ct', el).value === 'Smykke' ? 'An essence can sit in the whole piece, or only in the design, the material or the stones. A classic hoop in hammered gold is Classic in the design and Natural in the material.' : `An essence can sit in the whole piece, or only in the ${PW.cut}, the ${PW.fabric} or the ${PW.pattern}. A tailored blazer in velvet is Classic in the cut and Romantic in the fabric.`;
+      $('#read', el).innerHTML = $('#nm', el).value.trim() ? `<div class="row" style="gap:6px;margin-top:8px"><span class="tag">${catLabel($('#ct', el).value)} · ${lab[$('#pl', el).value] || ''}</span>${part('es', C(PW.cut), g.why.cut)}${part('ef', C(PW.fabric), g.why.fabric)}${part('ep', C(PW.pattern), g.why.print)}</div>${!$('#es', el).value && !$('#ef', el).value ? `<p class="mute" style="font-size:13px;margin:6px 0 0">${esc(PW.hint)}</p>` : ''}` : '';
     };
     const guess = () => {
       const g = guessPiece($('#nm', el).value);
