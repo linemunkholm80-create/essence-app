@@ -50,7 +50,11 @@ window.STYLE_WORDS = [
   { w: 'shiny', da: ['skinnende', 'blank', 'glans'], k: 'fabric', e: { dramatic: 3 } },
   { w: 'matte', da: ['mat'], k: 'fabric', e: { natural: 2, classic: 1 } },
   { w: 'soft', da: ['blød'], k: 'fabric', e: { romantic: 2, natural: 1 } },
+  { w: 'wool', da: ['uld', 'wool'], k: 'fabric', e: { classic: 2, natural: 1 } },
+  { w: 'cotton', da: ['bomuld'], k: 'fabric', e: { natural: 2, classic: 1 } },
   // cuts and shapes
+  { w: 'pointed', da: ['spids', 'pointed toe'], k: 'cut', e: { dramatic: 3 } },
+  { w: 'round toe', da: ['rund snude'], k: 'cut', e: { youthful: 2, romantic: 1 } },
   { w: 'draped', da: ['draperet', 'drapering'], k: 'cut', e: { romantic: 3 } },
   { w: 'wrap', da: ['slå om', 'omslag'], k: 'cut', e: { romantic: 2, natural: 1 } },
   { w: 'ruched', da: ['rynket', 'rynkning'], k: 'cut', e: { romantic: 3 } },
@@ -99,7 +103,7 @@ window.STYLE_WORDS = [
   // details
   { w: 'ruffles', da: ['flæser', 'flæse'], k: 'detail', e: { romantic: 2, youthful: 1 } },
   { w: 'bows', da: ['sløjfer', 'sløjfe'], k: 'detail', e: { youthful: 3 } },
-  { w: 'pearls', da: ['perler'], k: 'detail', e: { classic: 2, romantic: 1 } },
+  { w: 'pearls', da: ['perler', 'pearl', 'perle'], k: 'detail', e: { classic: 2, romantic: 1 } },
   { w: 'brooch', da: ['broche'], k: 'detail', e: { hs: 2, classic: 1 } },
   { w: 'statement jewellery', da: ['statement smykker', 'store smykker'], k: 'detail', e: { dramatic: 3 } },
   { w: 'dainty jewellery', da: ['fine smykker', 'små smykker'], k: 'detail', e: { youthful: 3 } },

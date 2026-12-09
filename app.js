@@ -319,21 +319,48 @@ async function shrink(file, max) {
 
 // ---------- ASSESS / ITEM EDITOR ----------
 const essSelect = (id, val, none = 'Not sure') => `<select id="${id}"><option value="">${none}</option>${ES().order.map(k => `<option value="${k}"${val === k ? ' selected' : ''}>${essName(k)}</option>`).join('')}</select>`;
+// Read type, placement, cut, fabric and pattern from the name the user writes.
+const TYPE_WORDS = [
+  ['Kjole', ['dress', 'gown', 'kjole', 'gallakjole', 'jumpsuit', 'buksedragt']],
+  ['Jakke', ['jacket', 'blazer', 'coat', 'trench', 'parka', 'cape', 'jakke', 'frakke', 'kåbe', 'overcoat', 'gilet', 'vest']],
+  ['Sko', ['shoes', 'shoe', 'boots', 'boot', 'heels', 'pumps', 'loafers', 'sandals', 'sneakers', 'trainers', 'flats', 'mules', 'brogues', 'oxfords', 'sko', 'støvler', 'stiletter']],
+  ['Taske', ['bag', 'tote', 'clutch', 'purse', 'backpack', 'briefcase', 'taske', 'pung']],
+  ['Smykke', ['necklace', 'earrings', 'earring', 'ring', 'bracelet', 'brooch', 'pendant', 'watch', 'cufflinks', 'locket', 'choker', 'halskæde', 'øreringe', 'armbånd', 'broche', 'ur', 'vedhæng']],
+  ['Tilbehør', ['scarf', 'belt', 'hat', 'sunglasses', 'glasses', 'gloves', 'tie', 'beret', 'cap', 'beanie', 'tørklæde', 'bælte', 'hat', 'solbriller', 'handsker', 'slips']],
+  ['Underdel', ['skirt', 'trousers', 'pants', 'jeans', 'shorts', 'culottes', 'chinos', 'nederdel', 'bukser', 'leggings']],
+  ['Overdel', ['blouse', 'shirt', 'top', 'tee', 't-shirt', 'tshirt', 'knit', 'sweater', 'jumper', 'cardigan', 'turtleneck', 'tank', 'camisole', 'bodysuit', 'polo', 'hoodie', 'bluse', 'skjorte', 'trøje', 'strik', 'rullekrave']]
+];
+function guessPiece(name) {
+  const t = ' ' + (name || '').toLowerCase().replace(/[^a-zæøåéü0-9 -]+/g, ' ') + ' ';
+  const has = w => t.includes(' ' + w + ' ') || t.includes(' ' + w + 's ');
+  // the garment noun is usually last, so take the type word that appears latest
+  let cat = '', at = -1;
+  for (const [c, ws] of TYPE_WORDS) for (const w of ws) { const i = t.lastIndexOf(' ' + w); if (i > at && has(w)) { at = i; cat = c; } }
+  if (cat === 'Kjole' && isMan()) cat = 'Overdel';
+  const words = EN.findWords(name), best = kinds => { const tot = {}; words.filter(w => kinds.includes(w.k)).forEach(w => Object.entries(w.e).forEach(([k, v]) => tot[k] = (tot[k] || 0) + v * (w.k === 'piece' ? 0.4 : 1))); const b = Object.entries(tot).sort((a, b) => b[1] - a[1])[0]; return b ? b[0] : ''; };
+  const why = kinds => words.filter(w => kinds.includes(w.k)).map(w => w.w).join(', ');
+  const face = /\b(ring|bracelet|watch|armbånd|cufflinks|belt|bælte|gloves|handsker)\b/.test(t) ? 'tilbehør' : /\b(scarf|hat|beret|tørklæde|sunglasses|glasses|solbriller|tie|slips)\b/.test(t) ? 'ansigt' : '';
+  const place = face || ({ Overdel: 'ansigt', Kjole: 'ansigt', Jakke: 'ansigt', Smykke: 'ansigt', Underdel: 'krop', Sko: 'krop', Taske: 'tilbehør', 'Tilbehør': 'tilbehør' })[cat] || '';
+  return { cat, place, essence: best(['cut', 'piece', 'detail']), fabricEss: best(['fabric']), printEss: best(['pattern']), why: { cut: why(['cut', 'piece', 'detail']), fabric: why(['fabric']), print: why(['pattern']) }, words };
+}
 function itemEditor(item) {
   const it = item ? structuredClone(item) : { id: DB.uid(), pid: st.me.id, name: '', cat: 'Overdel', essence: '', hex: '', place: 'ansigt', details: 0, flags: {}, price: '', status: 'considering', note: '', created: Date.now() };
   let photoBlob = null;
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label><small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
-  <label class="f" for="nm">Name</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. pink satin cowl-neck blouse">
+  <label class="f" for="nm">What is it?</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
+  <p class="mute" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
+  <div id="read" class="readout"></div>
+  <details id="adj"><summary>Adjust what the app read</summary>
   <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${cats().map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
   <div><label class="f" for="pl">Placement</label><select id="pl">${[['ansigt', 'Near the face'], ['krop', 'Lower down'], ['tilbehør', 'Accessory']].map(([k, t]) => `<option value="${k}"${it.place === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
   <p class="mute" style="margin:14px 0 0">An essence can sit in the whole piece, or only in the cut, the fabric or the pattern. A tailored blazer in velvet is Classic in the cut and Romantic in the fabric.</p>
   <div class="grid2"><div><label class="f" for="es">Cut / shape</label>${essSelect('es', it.essence)}</div><div><label class="f" for="ef">Fabric</label>${essSelect('ef', it.fabricEss)}</div></div>
   <label class="f" for="ep">Pattern</label>${essSelect('ep', it.printEss, 'No pattern / not sure')}
   <label class="f">What does the piece have? (tick all that apply)</label>${FLAGS.map(([k, t]) => `<label class="row" style="min-height:40px"><input type="checkbox" data-fl="${k}"${it.flags[k] ? ' checked' : ''} style="width:22px;height:22px"> ${t}</label>`).join('')}
-  <div class="grid2"><div><label class="f" for="dt">Decorative details</label><input type="number" inputmode="numeric" id="dt" min="0" max="9" value="${it.details || 0}"></div>
-  <div><label class="f" for="hx">Colour</label><div class="row" style="flex-wrap:nowrap"><input type="color" id="hx" value="${esc(it.hex || '#d4a5a5')}" style="width:52px;height:46px;border:0;background:none;padding:0"><small id="hxn" class="mute"></small></div></div></div>
+  <div class="grid2"><div><label class="f" for="dt">Decorative details</label><input type="number" inputmode="numeric" id="dt" min="0" max="9" value="${it.details || 0}"></div></div></details>
+  <div class="grid2"><div><label class="f" for="hx">Colour</label><div class="row" style="flex-wrap:nowrap"><input type="color" id="hx" value="${esc(it.hex || '#d4a5a5')}" style="width:52px;height:46px;border:0;background:none;padding:0"><small id="hxn" class="mute"></small></div></div><div></div></div>
   <div id="vd"></div>
   <div class="grid2"><div><label class="f" for="pr">Price</label><input type="text" id="pr" inputmode="decimal" value="${esc(it.price)}"></div>
   <div><label class="f" for="stt">Status</label><select id="stt">${STATUS.map(s => `<option value="${s}"${s === it.status ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select></div></div>
@@ -344,7 +371,7 @@ function itemEditor(item) {
     let hasColor = !!it.hex;
     const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
     if (it.photo) draw(await DB.url(it.photo));
-    $('#ph', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; photoBlob = await shrink(f, 1400); await draw(URL.createObjectURL(photoBlob)); };
+    $('#ph', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; photoBlob = await shrink(f, 1400); await draw(URL.createObjectURL(photoBlob)); autoColour(); $('#pickhelp', el).textContent = 'Colour read from the photo. Tap the fabric to pick another spot.'; };
     cv.onclick = e => {
       const r = cv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * cv.width), y = Math.round((e.clientY - r.top) / r.height * cv.height);
       const d = ctx.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data; let R = 0, G = 0, B = 0, n = 0;
@@ -360,8 +387,29 @@ function itemEditor(item) {
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
       $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>This piece:</b> ' + mixBar(im, true) : ''}${v.lines.map(l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`).join('')}</div>` : '';
     };
+    const touched = new Set(item ? ['ct', 'pl', 'es', 'ef', 'ep'] : []);
+    ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => $('#' + id, el).addEventListener('change', () => touched.add(id)));
+    const readout = () => {
+      const lab = { ansigt: 'near the face', krop: 'lower down', 'tilbehør': 'accessory' }, g = guessPiece($('#nm', el).value);
+      const part = (id, label, why) => { const v = $('#' + id, el).value; return v ? `<span class="tag" style="--c:${essColor(v)}">${label}: ${essName(v)}${why && !touched.has(id) ? ' (' + esc(why) + ')' : ''}</span>` : ''; };
+      $('#read', el).innerHTML = $('#nm', el).value.trim() ? `<div class="row" style="gap:6px;margin-top:8px"><span class="tag">${catLabel($('#ct', el).value)} · ${lab[$('#pl', el).value] || ''}</span>${part('es', 'Cut', g.why.cut)}${part('ef', 'Fabric', g.why.fabric)}${part('ep', 'Pattern', g.why.print)}</div>${!$('#es', el).value && !$('#ef', el).value ? '<p class="mute" style="font-size:13px;margin:6px 0 0">Add a word about the cut or fabric, e.g. tailored, draped, velvet, linen.</p>' : ''}` : '';
+    };
+    const guess = () => {
+      const g = guessPiece($('#nm', el).value);
+      if (g.cat && !touched.has('ct')) $('#ct', el).value = g.cat;
+      if (!touched.has('pl')) $('#pl', el).value = g.place || ({ Overdel: 'ansigt', Kjole: 'ansigt', Jakke: 'ansigt', Smykke: 'ansigt', Underdel: 'krop', Sko: 'krop' })[$('#ct', el).value] || 'tilbehør';
+      if (!touched.has('es')) $('#es', el).value = g.essence;
+      if (!touched.has('ef')) $('#ef', el).value = g.fabricEss;
+      if (!touched.has('ep')) $('#ep', el).value = g.printEss;
+      if (!item) { const fl = new Set(g.words.flatMap(w => Object.entries(w.e).filter(([, v]) => v >= 2).map(([k]) => k))); $$('[data-fl]', el).forEach(c => c.checked = fl.has(c.dataset.fl)); }
+    };
+    $('#nm', el).addEventListener('input', guess);
+    $('#ct', el).addEventListener('change', () => { if (!touched.has('pl')) { touched.delete('ct'); guess(); touched.add('ct'); } });
+    el.addEventListener('input', readout); el.addEventListener('change', readout);
+    // read the main colour from the photo automatically (centre of the piece)
+    const autoColour = () => { if (cv.hidden || !cv.width) return; const W = cv.width, H = cv.height, d = ctx.getImageData(W * .3 | 0, H * .3 | 0, W * .4 | 0, H * .4 | 0).data, r = [], g = [], b = []; for (let i = 0; i < d.length; i += 16) { r.push(d[i]); g.push(d[i + 1]); b.push(d[i + 2]); } const med = a => a.sort((x, y) => x - y)[a.length >> 1]; $('#hx', el).value = EN.rgbHex(med(r), med(g), med(b)).toLowerCase(); hasColor = true; upd(); readout(); };
     $('#hx', el).addEventListener('input', () => { hasColor = true; upd(); });
-    el.addEventListener('input', upd); el.addEventListener('change', upd); upd();
+    el.addEventListener('input', upd); el.addEventListener('change', upd); upd(); readout();
     $('#sv', el).onclick = async () => {
       upd(); if (!it.name.trim()) { toast('Give the piece a name'); $('#nm', el).focus(); return; }
       let cut = null;

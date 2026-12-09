@@ -7,7 +7,7 @@
     dbp = new Promise((res, rej) => {
       const r = indexedDB.open('stilapp', 1);
       r.onupgradeneeded = () => { for (const s of STORES) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); };
-      r.onsuccess = () => res(r.result);
+      r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; res(r.result); };
       r.onerror = () => rej(r.error);
     });
     return dbp;
