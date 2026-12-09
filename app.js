@@ -407,7 +407,9 @@ function itemEditor(item, status = 'considering') {
         it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
         readout(); upd();
         help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
-        let c = await cutAt(blob, r.point, r.box); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; const pv = $('#cutpv', el); pv.querySelector('img').src = URL.createObjectURL(c); pv.style.display = 'block'; clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
+        clientLog('cut start, outline points ' + (r.outline || []).length);
+        const timeout = ms => new Promise(res => setTimeout(() => { clientLog('cut: magic touch timed out'); res(null); }, ms));
+        let c = await Promise.race([cutAt(blob, r.point, r.box), timeout(20000)]); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; const pv = $('#cutpv', el); pv.querySelector('img').src = URL.createObjectURL(c); pv.style.display = 'block'; clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
       } catch (err) {
         help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
