@@ -54,6 +54,15 @@ ${essText}
 Colour seasons:
 ${seasons}`;
 
+// access code check: ignore spaces at the ends and upper/lower case (phones like to capitalise)
+const norm = x => String(x || '').normalize('NFC').trim().toLowerCase();
+function codeOk(code, where) {
+  const want = norm(process.env.CHAT_CODE); if (!want) return true;
+  const ok = norm(code) === want;
+  if (!ok) console.log(where + ': wrong code (got ' + norm(code).length + ' characters, expected ' + want.length + ')');
+  return ok;
+}
+
 // ---------- limits ----------
 const day = () => new Date().toISOString().slice(0, 10);
 let today = day(), globalCount = 0; const perDevice = new Map();
@@ -117,7 +126,7 @@ async function analyze(req, res) {
   if (!ORIGINS.includes(req.headers.origin || '')) { console.log('analyze: blocked origin', req.headers.origin); res.writeHead(403).end('{}'); return; }
   let body;
   try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
-  if (process.env.CHAT_CODE && String(body.code || '') !== process.env.CHAT_CODE) { console.log('analyze: wrong or missing code'); res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
+  if (!codeOk(body.code, 'analyze')) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
   if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
   if (!m) { res.writeHead(400).end('{"error":"No image"}'); return; }
@@ -174,7 +183,7 @@ http.createServer(async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
   const send = (ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
   // private for now: only people with the access code (env CHAT_CODE) can use the chat
-  if (process.env.CHAT_CODE && String(body.code || '') !== process.env.CHAT_CODE) { send('error', { message: 'The chat is private for now. Enter the access code under Profile.', code: 'locked' }); res.end(); return; }
+  if (!codeOk(body.code, 'chat')) { send('error', { message: 'The chat is private for now. Enter the access code under Profile.', code: 'locked' }); res.end(); return; }
   const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
   if (stop) { send('error', { message: stop }); res.end(); return; }
   if (!process.env.ANTHROPIC_API_KEY) { send('error', { message: 'The chat is not set up yet (missing API key).' }); res.end(); return; }
