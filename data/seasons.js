@@ -65,7 +65,6 @@ window.SEASONS = [
       { n: 'Dark olive', h: '#4B4A26', why: 'gloomy and muddy close to the face' }
     ],
     metals: { best: ['light gold', 'champagne gold', 'rose gold'], ok: ['polished silver', 'white gold'], avoid: ['oxidised copper', 'dark bronze', 'blackened silver'] },
-    prints: 'Choose small to medium, airy patterns with low contrast, such as delicate florals, dots and watercolour prints on a light ground - avoid large, graphic black and white patterns.',
     makeup: {
       lips: [
         { n: 'Rose coral', h: '#E8877A' },
@@ -158,7 +157,6 @@ window.SEASONS = [
       { n: 'Dusty mauve', h: '#9C7E8E', why: 'greyish and cool, drains the life from the face' }
     ],
     metals: { best: ['yellow gold', 'polished brass', 'light copper'], ok: ['rose gold', 'bronze'], avoid: ['polished silver', 'platinum', 'gunmetal'] },
-    prints: 'Medium-sized, cheerful and warm patterns with medium contrast suit you, such as florals, fruit and graphic prints in warm colours on a cream or camel ground.',
     makeup: {
       lips: [
         { n: 'Coral', h: '#E8664E' },
@@ -249,7 +247,6 @@ window.SEASONS = [
       { n: 'Muted salmon', h: '#C99484', why: 'too weak, disappears beside your features' }
     ],
     metals: { best: ['polished yellow gold', 'polished rose gold'], ok: ['polished silver', 'white gold'], avoid: ['matte bronze', 'oxidised silver', 'antique brass'] },
-    prints: 'You can wear bold, graphic patterns with high contrast and clear colours, such as large florals, stripes and colour blocking - avoid blurred, dusty prints.',
     makeup: {
       lips: [
         { n: 'Bright coral', h: '#F25A4A' },
@@ -341,7 +338,6 @@ window.SEASONS = [
       { n: 'Olive green', h: '#6B6B2F', why: 'earthy and gloomy against cool skin' }
     ],
     metals: { best: ['polished silver', 'white gold', 'platinum'], ok: ['rose gold', 'light champagne gold'], avoid: ['yellow gold in large amounts', 'copper', 'dark bronze'] },
-    prints: 'Soft, small to medium patterns with low contrast suit you best, such as watercolour florals, fine stripes and tone-on-tone prints in pastels.',
     makeup: {
       lips: [
         { n: 'Cool pink', h: '#E08FA3' },
@@ -433,7 +429,6 @@ window.SEASONS = [
       { n: 'Warm olive', h: '#77702F', why: 'gives the skin a tired, grey-yellow cast' }
     ],
     metals: { best: ['polished silver', 'platinum', 'white gold'], ok: ['rose gold', 'matte silver'], avoid: ['yellow gold', 'copper', 'brass'] },
-    prints: 'Medium-sized patterns with low to medium contrast and soft transitions suit you, such as paisley, florals and stripes in blue, pink and grey.',
     makeup: {
       lips: [
         { n: 'Cool pink', h: '#C9718A' },
@@ -524,7 +519,6 @@ window.SEASONS = [
       { n: 'Bright turquoise', h: '#00BFB3', why: 'too sharp and electric' }
     ],
     metals: { best: ['matte silver', 'white gold', 'pewter'], ok: ['rose gold', 'matte champagne gold'], avoid: ['polished yellow gold', 'copper', 'high-shine chrome'] },
-    prints: 'Choose soft, blurred patterns with low contrast, such as marled knits, watercolour, muted paisley and tone-on-tone checks - avoid sharp, graphic prints.',
     makeup: {
       lips: [
         { n: 'Rosewood', h: '#A86A72' },
@@ -548,7 +542,6 @@ window.SEASONS = [
     black: 'Black is too harsh; wear grey navy, soft charcoal or aubergine. Pure white is too sharp, so choose soft oyster white or light grey instead.',
     tips: [
       'Blend closely related colours - such as rose taupe with old rose - for a harmonious look.',
-      'Textures like knitwear, suede and linen suit you better than shiny fabrics.',
       'Keep the contrast low between top and bottom.',
       'Matte silver and pewter are better than high shine.'
     ]
@@ -616,7 +609,6 @@ window.SEASONS = [
       { n: 'Neon green', h: '#39FF14', why: 'artificial and overpowering' }
     ],
     metals: { best: ['matte gold', 'antique gold', 'rose gold'], ok: ['bronze', 'matte silver'], avoid: ['polished silver', 'chrome', 'platinum'] },
-    prints: 'Soft, organic patterns with low contrast suit you, such as animal prints in muted tones, leaves, tweed and marled checks.',
     makeup: {
       lips: [
         { n: 'Warm rosewood', h: '#A96B60' },
@@ -640,7 +632,6 @@ window.SEASONS = [
     black: 'Black is too harsh; use coffee, dark olive or cocoa as your dark base. Choose oat milk or soft cream over pure white.',
     tips: [
       'Mix warm neutrals such as camel, taupe and olive tone-on-tone.',
-      'Natural materials like wool, linen and suede strengthen your look.',
       'Keep contrast low and transitions soft.',
       'Matte or antique gold is more flattering than polished silver.'
     ]
@@ -708,7 +699,6 @@ window.SEASONS = [
       { n: 'Ice blue', h: '#DDEFFA', why: 'too cold and weak' }
     ],
     metals: { best: ['yellow gold', 'antique gold', 'copper', 'bronze'], ok: ['brass', 'rose gold'], avoid: ['polished silver', 'platinum', 'white gold'] },
-    prints: 'Medium-sized, rich patterns with medium contrast suit you, such as paisley, animal prints, checks, leaves and ethnic patterns in earth tones.',
     makeup: {
       lips: [
         { n: 'Terracotta', h: '#B5563C' },
@@ -734,7 +724,6 @@ window.SEASONS = [
       'Brown, camel and olive are your base colours - they replace black and grey.',
       'Spice colours such as rust, mustard and pumpkin are your stars.',
       'Gold, copper and bronze suit you better than silver.',
-      'Textures like tweed, suede and leather enhance your warm look.'
     ]
   },
   {
@@ -801,7 +790,6 @@ window.SEASONS = [
       { n: 'Light silver grey', h: '#C9CCD1', why: 'too light and cold' }
     ],
     metals: { best: ['yellow gold', 'antique gold', 'bronze', 'copper'], ok: ['brass', 'gunmetal'], avoid: ['polished silver', 'pale white gold', 'pale rose gold'] },
-    prints: 'You can wear medium to large, rich patterns with medium to high contrast, such as paisley, animal prints, kilim patterns and dark florals on a deep ground.',
     makeup: {
       lips: [
         { n: 'Brick red', h: '#8E3324' },
@@ -892,7 +880,6 @@ window.SEASONS = [
       { n: 'Warm beige', h: '#D9C6A5', why: 'blurs the contrast in the face' }
     ],
     metals: { best: ['polished silver', 'white gold', 'platinum', 'gunmetal'], ok: ['cool-toned yellow gold', 'dark rose gold'], avoid: ['brass', 'matte antique gold', 'copper'] },
-    prints: 'Large, graphic patterns with high contrast suit you, such as black and white stripes, bold florals on a dark ground and jewel colours against black.',
     makeup: {
       lips: [
         { n: 'Cool ruby', h: '#9E1A36' },
@@ -982,7 +969,6 @@ window.SEASONS = [
       { n: 'Peach', h: '#F6C3A5', why: 'too warm and soft' }
     ],
     metals: { best: ['polished silver', 'platinum', 'white gold'], ok: ['gunmetal', 'cool rose gold'], avoid: ['yellow gold', 'brass', 'copper', 'bronze'] },
-    prints: 'Graphic, bold patterns with high contrast are yours, such as black and white, houndstooth, wide stripes and geometric prints in pure colours.',
     makeup: {
       lips: [
         { n: 'Blue-toned red', h: '#B8102E' },
@@ -1075,7 +1061,6 @@ window.SEASONS = [
       { n: 'Faded mauve', h: '#9C7E8E', why: 'disappears against your strong features' }
     ],
     metals: { best: ['polished silver', 'platinum', 'white gold'], ok: ['polished yellow gold', 'chrome'], avoid: ['matte antique gold', 'bronze', 'oxidised copper'] },
-    prints: 'Large, graphic, high-contrast patterns suit you, such as colour blocking, black and white with one clear colour, bold stripes and pop art inspired prints.',
     makeup: {
       lips: [
         { n: 'Bright red', h: '#D4002E' },

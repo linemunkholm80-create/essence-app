@@ -11,7 +11,6 @@ window.ESSENCES = {
       fabrics: 'Shine, patent, glossy leather, metallics, unusual fabrics.',
       prints: 'Large, abstract, contemporary patterns. Contrast through shape and shine.',
       accessories: 'Large sculptural jewellery and bags. One big statement rather than many small ones.',
-      colorUse: 'Contrast and unexpected combinations, always within your own colour season.',
       words: ['theatrical', 'bold', 'avant-garde', 'Hollywood', 'sculptural'],
       physical: 'Strong cheekbones, angular features, long or slightly convex nose, often tall and slim, strong contrast.',
       avoidIf0: 'Avoid the oversized and the very shiny, it will end up wearing you.',
@@ -31,7 +30,6 @@ window.ESSENCES = {
       fabrics: 'Velvet, silk, satin, fine knits, fur, suede, lace (rich, not fragile).',
       prints: 'Medium to large rounded florals such as roses. Lovely when woven tone-on-tone.',
       accessories: 'Rounded traditional jewellery with a glow, pearls. Scent, make-up and jewellery are part of it.',
-      colorUse: 'Rich, mysterious evening colours in essence. If your season is light, take the richness from the fabric instead of the colour.',
       words: ['sensual', 'diva', 'opera', 'Paris', 'Venice'],
       physical: 'Built-in attractiveness, large eyes, abundant hair, soft curves, creamy skin.',
       avoidIf0: 'Avoid heavy drape and very sensual fabrics in large amounts.',
@@ -51,7 +49,6 @@ window.ESSENCES = {
       fabrics: 'Smooth, refined quality fabrics in traditional construction. No crinkled textures.',
       prints: 'Traditional patterns: houndstooth, pinstripe, check, tone-on-tone paisley.',
       accessories: 'Medium-scale traditional jewellery, bags with handles, classic leather pumps.',
-      colorUse: 'Moderate combinations with neutrals as the base.',
       words: ['elegant', 'aristocratic', 'timeless', 'London', 'quality'],
       physical: 'Oval face, even features, straight nose, measured arched brows, average height.',
       avoidIf0: 'Avoid being fully tailored and symmetrical head to toe, it turns stiff.',
@@ -71,7 +68,6 @@ window.ESSENCES = {
       fabrics: 'Matte and natural: linen, cotton, denim, raw silk, woven and coarse.',
       prints: 'Patterns from nature, leaves, animals, woven structures.',
       accessories: 'Natural materials: wood, stone, matte leather, shoulder bags, flat shoes.',
-      colorUse: 'Natural colours or fresh, sporty colours.',
       words: ['relaxed', 'outdoors', 'open', 'free', 'sporty'],
       physical: 'Slightly broad face, straight brows, wide shoulders, sturdy build, coarse hair.',
       avoidIf0: 'Avoid the coarse, sporty and loose-fitting.',
@@ -91,15 +87,14 @@ window.ESSENCES = {
       fabrics: 'Crisp, clean fabrics and sharp lines.',
       prints: 'Small repeating patterns, dots, graphics, playful motifs.',
       accessories: 'Witty, off-beat details: a fun brooch, an unexpected piece of jewellery.',
-      colorUse: 'Eclectic and surprising colour use.',
       words: ['playful', 'impish', 'spontaneous', 'staccato', 'hummingbird'],
       physical: 'Pointed mouth corners, arched pixie brows, short nose, twinkling eyes, often compact.',
       avoidIf0: 'Avoid the quirky and teasing.',
       ideas: [
         { cat: 'Smykke', q: 'quirky brooch' }, { cat: 'Smykke', q: 'asymmetric earrings' },
-        { cat: 'Tilbehør', q: 'polka dot silk scarf' }, { cat: 'Tilbehør', q: 'coloured tights' },
-        { cat: 'Overdel', q: 'small polka dot blouse' }, { cat: 'Sko', q: 'loafers in an unexpected colour' },
-        { cat: 'Underdel', q: 'short skirt' }, { cat: 'Taske', q: 'small bag in an unexpected colour' }
+        { cat: 'Tilbehør', q: 'polka dot silk scarf' }, { cat: 'Tilbehør', q: 'patterned tights' },
+        { cat: 'Overdel', q: 'small polka dot blouse' }, { cat: 'Sko', q: 'loafers with a playful detail' },
+        { cat: 'Underdel', q: 'short skirt' }, { cat: 'Taske', q: 'small novelty shaped bag' }
       ]
     },
     youthful: {
@@ -109,7 +104,6 @@ window.ESSENCES = {
       fabrics: 'Light fabrics with a fine texture.',
       prints: 'Small florals, small rounded patterns.',
       accessories: 'Small, finely decorated jewellery, bows.',
-      colorUse: 'Light colours.',
       words: ['innocent', 'fresh', 'miniature', 'village', 'delight'],
       physical: 'Innocent impression, fine light skin, often green eyes, rounded features, not tall.',
       avoidIf0: 'Avoid the sweet, small and cute: small florals, bows, tiny delicate jewellery.',
@@ -126,7 +120,6 @@ window.ESSENCES = {
       fabrics: 'Very fine, fragile-looking, often sheer fabrics.',
       prints: 'Organic, ambiguous patterns.',
       accessories: 'Light, mystical jewellery.',
-      colorUse: 'Light, early-morning shades.',
       words: ['ethereal', 'mystical', 'mythical', 'celestial', 'floating'],
       physical: 'Ethereal impression, pale with low contrast, oval face, long bone structure, often very tall.',
       avoidIf0: 'Avoid the fragile and sheer.',
@@ -146,7 +139,7 @@ window.DOSAGE = [
   { min: 20, label: 'One garment', text: 'One garment in the outfit, such as a blouse, a jacket, a skirt or a pair of trousers.' },
   { min: 15, label: 'Texture on one garment', text: 'The fabric or texture of this essence on one garment, such as a sweater or a jacket.' },
   { min: 10, label: 'One accessory', text: 'One accessory: a scarf, a piece of jewellery, a bag or a belt.' },
-  { min: 1, label: 'A nuance', text: 'A nuance, as small as a shoelace: one little detail or a touch of colour.' },
+  { min: 1, label: 'A nuance', text: 'A nuance, as small as a shoelace: one little detail.' },
   { min: 0, label: 'Avoid', text: 'Not part of your blend.' }
 ];
 
@@ -247,9 +240,9 @@ window.ESSENCE_AVOID = {
     none: {
       shapes: 'Exaggerated, oversized or very long lines, strong shoulder pads, sharp asymmetric cuts, capes.',
       fabrics: 'High shine, patent, metallic lamé, stiff unusual fabrics that hold a sculptural shape.',
-      prints: 'Big abstract or graphic prints, bold colour blocking, animal print in large scale.',
+      prints: 'Big abstract or graphic prints, animal print in large scale.',
       accessories: 'Oversized cuffs, statement necklaces, huge earrings, very large structured bags.',
-      examples: ['oversized blazer with sharp shoulders', 'metallic maxi skirt', 'colour block dress', 'chunky sculptural cuff']
+      examples: ['oversized blazer with sharp shoulders', 'metallic maxi skirt', 'large abstract print dress', 'chunky sculptural cuff']
     },
     overdo: 'Keep the drama to one piece. A strong shoulder AND shine AND big jewellery at once tips into costume.'
   },
@@ -288,10 +281,10 @@ window.ESSENCE_AVOID = {
       shapes: 'Very short lengths, cropped and boxy, quirky asymmetry, mini anything.',
       fabrics: 'Crisp playful fabrics in novelty finishes.',
       prints: 'Small repeating novelty prints, polka dots, graphic tees, cartoon motifs.',
-      accessories: 'Joke or novelty jewellery, clashing bright accessories, eclectic mixing.',
-      examples: ['novelty print shirt', 'graphic slogan tee', 'clashing colour mix', 'mini skirt with patterned tights']
+      accessories: 'Joke or novelty jewellery, witty accessories, eclectic mixing of styles.',
+      examples: ['novelty print shirt', 'graphic slogan tee', 'novelty motif brooch set', 'mini skirt with patterned tights']
     },
-    overdo: 'A nuance only: one off-beat brooch or a flash of unexpected colour. More than that turns quirky.'
+    overdo: 'A nuance only: one off-beat brooch or one playful detail. More than that turns quirky.'
   },
   youthful: {
     none: {

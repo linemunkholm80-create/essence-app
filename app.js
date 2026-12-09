@@ -77,7 +77,7 @@ V.hjem = () => {
   <h2>Your colours</h2>
   ${se ? `<div class="card"><p>${esc(se.intro)}</p>${paletteStrip(se)}<p style="margin-top:10px"><button class="btn small ghost" id="farver">Open colour chart</button></p>
   <p><b>Metal:</b> ${esc((se.metals?.best || []).join(', '))}${se.metals?.ok?.length ? ', also ' + esc(se.metals.ok.join(', ')) : ''}</p>
-  <p><b>Prints:</b> ${esc(se.prints || '')}</p><p><b>Black and white:</b> ${esc(se.black || '')}</p></div>` : '<p class="mute">Choose a colour season in your profile.</p>'}
+  <p><b>Black and white:</b> ${esc(se.black || '')}</p></div>` : '<p class="mute">Choose a colour season in your profile.</p>'}
   ${blendTension(p, se)}`;
 };
 function avoidGuide(p, se, av, f) {
@@ -100,7 +100,7 @@ V.hjemMount = v => { $('#vurder', v).onclick = () => itemEditor(); const f = $('
 function blendTension(p, se) {
   if (!se) return '';
   const rom = +p.essences.romantic || 0, dra = +p.essences.dramatic || 0;
-  if (se.value > 0.3 && (rom >= 15 || dra >= 15)) return `<div class="card"><h3>The central tension</h3><p>${rom >= 15 ? 'Romantic wants deep evening colours' : 'Dramatic wants strong contrast'}, while ${esc(se.name)} wants light colours. Your colour season decides the colours near your face, your essences decide shape, fabric and pattern. Find the richness in the fabric: champagne velvet rather than black, cream lace rather than black. Deep colours can go lower down.</p></div>`;
+  if (se.value > 0.3 && (rom >= 15 || dra >= 15)) return `<div class="card"><h3>Colours come from your season</h3><p>Your ${rom >= 15 ? 'Romantic' : 'Dramatic'} side is expressed through shape, fabric and pattern, never through colours outside ${esc(se.name)}. Get the richness from the fabric instead: velvet, satin or lace in your own season colours.</p></div>`;
   if (se.value < -0.3 && (+p.essences.youthful >= 15 || +p.essences.angelic >= 15)) return `<div class="card"><h3>The central tension</h3><p>Your light, delicate essences meet a deep season. Keep the fine shapes and fabrics, but in your deep colours.</p></div>`;
   return '';
 }
