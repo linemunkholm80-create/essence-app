@@ -126,7 +126,9 @@ V.startMount = v => {
   $$('[data-t]', v).forEach(b => b.onclick = () => {
     const name = $('#nm', v).value.trim(); if (!name) { toast('Enter your name first'); $('#nm', v).focus(); return; }
     const p = { id: DB.uid(), name, typedBy: b.dataset.t, essences: {}, season: '', created: Date.now() };
-    if (b.dataset.t === 'selv') essenceQuiz(p, true); else profileForm(p, true);
+    if (b.dataset.t !== 'selv') { profileForm(p, true); return; }
+    sheet(`<h2 style="margin-top:0">How do you want to start?</h2><div class="warnbox"><b>Self-testing gives suggestions, not a typing.</b> The only reliable way to know your essences is to be typed by John Kitchener or another trained essence consultant.</div>
+    <div class="quiz"><button class="opt" id="sq1">Take the essence quiz</button><button class="opt" id="sq2">Check my features</button></div>`, el => { $('#sq1', el).onclick = () => essenceQuiz(p, true); $('#sq2', el).onclick = () => traitsChecklist(p, true); });
   });
 };
 function profileForm(p, isNew) {
@@ -174,10 +176,62 @@ function essenceQuiz(p, isNew) {
       return;
     }
     p.essences = EN.scoreEssenceQuiz(ans);
-    sheet(`<h2 style="margin-top:0">Your quiz result</h2>${ribbon(p.essences)}<p class="mute">The quiz is a starting point. Feel free to adjust the percentages if something feels off, and perhaps get typed by a consultant later.</p><button class="btn wide" id="nx">On to colour season</button>`, el => {
+    sheet(`<h2 style="margin-top:0">Your quiz result</h2>${ribbon(p.essences)}<div class="warnbox"><b>Suggestions only, not certain.</b> A quiz cannot see you. The only reliable way to know your essences is to be typed by John Kitchener or another trained essence consultant.</div><p class="mute">Use it as a starting point and adjust the percentages if something feels off. You can also check your features to compare.</p><button class="btn wide" id="nx">On to colour season</button>`, el => {
       $('#nx', el).onclick = () => profileForm(p, isNew);
     });
   }, training ? 'You are already typed. When you take the quiz, the app uses your typing as the answer key and gets better at typing others.' : 'Answer based on yourself without makeup and in daylight, not on the clothes you usually wear.');
+}
+// ---------- features checklist ----------
+const TRAIT_WARN = 'These are suggestions, not a typing. A checklist cannot see your energy and presence, and features can point several ways. The only reliable way to know your essences is to be typed by John Kitchener or another trained essence consultant.';
+function traitsChecklist(p, isNew) {
+  const ans = { ...(p.traits || {}) }, T = window.TRAITS || [];
+  const groups = [...new Set(T.map(t => t.g))];
+  sheet(`<h2 style="margin-top:0">Check your features</h2>
+  <div class="warnbox"><b>Suggestions only.</b> ${esc(TRAIT_WARN)}</div>
+  <p class="mute">Look in a mirror in daylight, or at photos of yourself without makeup and in plain clothes. Pick what you see. Skip anything you are unsure of.</p>
+  ${groups.map(g => `<h3 style="margin:14px 0 2px">${esc(g)}</h3>${T.filter(t => t.g === g).map(t => `<p style="margin:10px 0 4px"><b>${esc(t.q)}</b></p><div class="chips" style="flex-wrap:wrap">${t.a.map((a, i) => `<button type="button" class="chip${ans[t.id] === i ? ' on' : ''}" data-tr="${t.id}" data-ti="${i}">${esc(a.t)}</button>`).join('')}</div>`).join('')}`).join('')}
+  <p class="mute" id="trn" style="margin-top:14px"></p>
+  <p><button class="btn wide" id="trok">See what my features point to</button></p><button class="btn ghost wide" data-close>Cancel</button>`, el => {
+    const cnt = () => { $('#trn', el).textContent = `${Object.keys(ans).length} of ${T.length} answered. Answer at least 6.`; };
+    cnt();
+    $$('[data-tr]', el).forEach(b => b.onclick = () => {
+      const id = b.dataset.tr, i = +b.dataset.ti;
+      if (ans[id] === i) delete ans[id]; else ans[id] = i;
+      $$(`[data-tr="${id}"]`, el).forEach(x => x.classList.toggle('on', ans[id] === +x.dataset.ti)); cnt();
+    });
+    $('#trok', el).onclick = async () => {
+      if (Object.keys(ans).length < 6) { toast('Answer at least 6 features'); return; }
+      p.traits = ans; if (!isNew) await saveProfile(p);
+      traitsResult(p, isNew);
+    };
+  });
+}
+function traitsScore(ans) {
+  const tot = {}, why = {};
+  for (const t of window.TRAITS || []) { const a = t.a[ans[t.id]]; if (!a) continue; for (const [k, v] of Object.entries(a.e)) { tot[k] = (tot[k] || 0) + v; (why[k] = why[k] || []).push(`${t.q.replace(/ \(.*\)/, '').toLowerCase()} ${a.t.toLowerCase()}`); } }
+  return { pct: EN.toPercents(tot), why };
+}
+function traitsResult(p, isNew) {
+  const { pct, why } = traitsScore(p.traits || {});
+  const list = EN.sorted(pct).filter(([, v]) => v > 0);
+  const poss = list.filter(([, v]) => v >= 15), weak = list.filter(([, v]) => v > 0 && v < 15);
+  const self = p.typedBy === 'selv' || isNew;
+  sheet(`<h2 style="margin-top:0">What your features might point to</h2>
+  <div class="warnbox"><b>Suggestions only, not certain.</b> ${esc(TRAIT_WARN)}</div>
+  ${poss.map(([k, v]) => `<div class="card" style="margin:10px 0"><h3 style="margin:0"><span class="dot" style="--c:${essColor(k)}"></span> Possibly ${essName(k)}</h3>
+    <p class="mute" style="margin:4px 0">Based on: ${esc(why[k].join('; '))}.</p>
+    <details class="why"><summary>What ${essName(k)} means</summary><p>${esc(ES().list[k].core)}</p><p class="mute">${esc(ES().list[k].physical)}</p></details>
+    ${st.me ? `<div class="row"><button class="btn small ghost" data-pm="${k}">See ${essName(k)} muses</button></div>` : ''}</div>`).join('')}
+  ${weak.length ? `<p class="mute">A few features also point to ${weak.map(([k]) => essName(k)).join(', ')}. Too few to say anything.</p>` : ''}
+  ${p.typedBy === 'john' || p.typedBy === 'konsulent' ? `<p class="mute">You are already typed by a professional. Your typing stays as it is: ${esc(EN.sorted(p.essences).filter(([, v]) => v > 0).map(([k, v]) => essName(k) + ' ' + v + ' %').join(', '))}.</p><button class="btn wide" data-close>Close</button>` : `
+  <h3>How to go on</h3><p>Read about each possible essence, look at its muses and notice what feels like you. Take the essence quiz as well. When the checklist and the quiz agree, you have a better starting point, but still not a typing.</p>
+  <p><button class="btn wide" id="tquiz">Take the essence quiz</button></p>
+  <p><button class="btn ghost wide" id="tuse">Use this as my starting point for now</button></p>
+  <p class="mute" style="font-size:13px">You can change your percentages at any time under Profile. Getting typed by John Kitchener or another trained consultant is the only reliable answer.</p>`}`, el => {
+    $$('[data-pm]', el).forEach(b => b.onclick = () => { closeSheet(); st.mus.ess = b.dataset.pm; st.mus.mode = 'ess'; st.mus.n = 12; if (st.me) go('muser'); });
+    const q = $('#tquiz', el); if (q) q.onclick = () => essenceQuiz(p, isNew);
+    const u = $('#tuse', el); if (u) u.onclick = () => { p.essences = pct; p.typedBy = 'selv'; p.essSource = 'features'; profileForm(p, isNew); };
+  });
 }
 function seasonQuiz(p, isNew) {
   quizRunner('Colour season quiz', window.SEASON_QUIZ, ans => {
@@ -194,7 +248,8 @@ function seasonQuiz(p, isNew) {
 V.profil = () => {
   const p = st.me;
   return `<h1>Profile</h1><div class="card">${ribbon(p.essences)}<p class="mute" style="margin-top:8px">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>
-  <div class="row"><button class="btn small" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
+  <div class="row"><button class="btn small" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="trc">Check my features</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
+  ${p.typedBy === 'selv' ? '<div class="warnbox">Your essences come from self-testing, so they are suggestions, not a typing. The only reliable way to know them is to be typed by John Kitchener or another trained essence consultant.</div>' : ''}
   ${p.typedBy !== 'selv' ? '<p class="mute">You were typed by a professional. If you take the essence quiz, the app learns from your typing and gets better at typing others.</p>' : ''}
   <h2>Full-length photo for AI-me</h2><div class="card"><p class="mute">Stand straight, whole body in frame, plain background and close-fitting clothes.</p><div class="row"><label class="btn small">Choose photo<input type="file" accept="image/*" id="bodyIn" hidden></label>${p.body ? '<span class="mute">Photo saved</span>' : ''}</div></div>
   <h2>Profiles on this phone</h2><div class="card">${st.profiles.map(x => `<div class="row between" style="padding:6px 0"><span>${esc(x.name)}${x.id === p.id ? ' <small>(active)</small>' : ''}</span>${x.id === p.id ? '' : `<button class="btn small ghost" data-sw="${x.id}">Switch</button>`}</div>`).join('')}
@@ -204,6 +259,7 @@ V.profil = () => {
 V.profilMount = v => {
   $('#ed', v).onclick = () => profileForm(structuredClone(st.me), false);
   $('#eq', v).onclick = () => essenceQuiz(structuredClone(st.me), false);
+  $('#trc', v).onclick = () => traitsChecklist(structuredClone(st.me), false);
   $('#sq', v).onclick = () => seasonQuiz(structuredClone(st.me), false);
   $('#bodyIn', v).onchange = async e => { const f = e.target.files[0]; if (!f) return; const b = await shrink(f, 1400); st.me.body = await DB.putBlob(b); await saveProfile(st.me); toast('Photo saved'); render(); };
   $$('[data-sw]', v).forEach(b => b.onclick = async () => { localStorage.setItem('stil.active', b.dataset.sw); await load(); go('hjem'); });

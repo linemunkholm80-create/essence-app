@@ -141,3 +141,5 @@ div.why{margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:var(--
 div.why p{margin:4px 0}
 div.why .whyh{font-weight:700;color:var(--acc2);margin-top:0}
 div.why summary{font-size:13px;min-height:30px}
+
+.warnbox{border:1px solid var(--warn,#b8893a);background:color-mix(in srgb,var(--warn,#b8893a) 10%,transparent);border-radius:12px;padding:10px 12px;margin:8px 0 12px;font-size:14px;line-height:1.45}
