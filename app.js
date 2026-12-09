@@ -318,12 +318,13 @@ function wordsView() {
   <h2>Or pick words</h2>${groups.map(([k, t]) => `<h3 style="margin:12px 0 4px">${t}</h3><div class="chips" style="flex-wrap:wrap">${(window.STYLE_WORDS || []).filter(w => w.k === k).map(w => `<button class="chip${(st.me.words || []).includes(w.w) ? ' on' : ''}" data-word="${esc(w.w)}">${esc(w.w)}</button>`).join('')}</div>`).join('')}`;
 }
 function mixBarFn(m) { return mixBar(m, true); }
+function myBudget() { try { return JSON.parse(localStorage.getItem('stil.budget') || '[]'); } catch (_) { return []; } }
 function myShops() { try { return JSON.parse(localStorage.getItem('stil.shops') || '[]'); } catch (_) { return []; } }
 function findClothes() {
   const f = st.find, mine = EN.formula(st.me);
   const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 }), mx = f.ess ? [] : EN.mixes(st.me, { cat: f.cat });
   return `<h1>Find clothes</h1><p class="mute">Suggestions worked out from your essences and ${esc(EN.season(st.me.season)?.name || 'your season')}. Tap a shop under Shop the style to search for the piece: new, vintage and second hand.</p>
-  <details class="why"><summary>My shops</summary><p class="mute">Pick the shops you want links to. None picked means all.</p><div class="chips" style="flex-wrap:wrap">${EN.shopLinks('', true).map(([n]) => `<button class="chip${myShops().includes(n) ? ' on' : ''}" data-shop="${esc(n)}">${esc(n)}</button>`).join('')}</div></details>
+  <details class="why"><summary>My shops</summary><p class="mute">Choose by budget, or pick exact shops. Picked shops win over budget.</p><div class="chips">${[['l', 'Low budget'], ['m', 'Medium'], ['h', 'High']].map(([k, t]) => `<button class="chip${myBudget().includes(k) ? ' on' : ''}" data-bud="${k}">${t}</button>`).join('')}</div><div class="chips" style="flex-wrap:wrap">${EN.shopLinks('', true).map(([n]) => `<button class="chip${myShops().includes(n) ? ' on' : ''}" data-shop="${esc(n)}">${esc(n)}</button>`).join('')}</div></details>
   <div class="chips">${['', ...CATS].map(c => `<button class="chip${f.cat === c ? ' on' : ''}" data-cat="${c}">${c ? catLabel(c) : 'All'}</button>`).join('')}</div>
   <div class="chips">${[['', 'All essences'], ...mine.map(x => [x.k, `${x.info.name} ${x.p} %`])].map(([k, t]) => `<button class="chip${f.ess === k ? ' on' : ''}" data-ess="${k}">${esc(t)}</button>`).join('')}</div>
   <div class="card">${list.length ? list.map((s, i) => `<div class="sug"><span class="sw" style="--c:${s.color?.h || '#ccc'}"></span><div><b>${esc(s.query)}</b><br><span class="tag" style="--c:${essColor(s.k)}">${essName(s.k)} · ${esc(EN.dosage(+st.me.essences[s.k]).label)}</span>
@@ -343,6 +344,7 @@ V.findMount = v => {
     return;
   }
   if (st.find.tab === 'jewel') return;
+  $$('[data-bud]', v).forEach(b => b.onclick = () => { const s = new Set(myBudget()); s.has(b.dataset.bud) ? s.delete(b.dataset.bud) : s.add(b.dataset.bud); localStorage.setItem('stil.budget', JSON.stringify([...s])); const y = scrollY; render(); scrollTo(0, y); const d = $('details.why', $('#view')); if (d) d.open = true; });
   $$('[data-shop]', v).forEach(b => b.onclick = () => { const s = new Set(myShops()); s.has(b.dataset.shop) ? s.delete(b.dataset.shop) : s.add(b.dataset.shop); localStorage.setItem('stil.shops', JSON.stringify([...s])); const y = scrollY; render(); scrollTo(0, y); const d = $('details.why', $('#view')); if (d) d.open = true; });
   const list = EN.suggestions(st.me, { cat: st.find.cat, ess: st.find.ess, n: 14 });
   $$('[data-cat]', v).forEach(b => b.onclick = () => { st.find.cat = b.dataset.cat; render(); });
@@ -477,14 +479,21 @@ const museIO = 'IntersectionObserver' in window ? new IntersectionObserver(es =>
   const cap = fig.querySelector('figcaption'); cap.textContent = 'Wikipedia'; if (w.page.startsWith('https://')) { const a = document.createElement('a'); a.href = w.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = (w.role ? 'In the role · ' : '') + (w.credit ? 'Photo: ' + w.credit : 'Photo: Wikipedia'); cap.replaceChildren(a); }
 }), { rootMargin: '300px' }) : null;
 function museTitle(x) { if (x.kind !== 'film') return x.name; const a = x.source.split(' - ').pop(); return a && a !== x.source ? `${a} as ${x.name}` : x.name; }
+function andList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 function matchExplain(x) {
-  if (st.mus.mode === 'wish') { const w = EN.museWishParts(x, st.me); return `<details class="why"><summary>Why ${w.total} % match?</summary><p><b>Look ${w.style} %:</b> her style fits ${esc(w.hits.join(', ') || 'none of your chosen styles')}. It counts for three quarters.</p><p><b>Colours ${w.col} %:</b> ${esc(w.colText)} It counts for one quarter.</p><p class="mute">This match ignores essence percentages and looks only at the style you want.</p></details>`; }
+  const P = st.me.essences || {}, H = x.essences || {};
+  if (st.mus.mode === 'wish') { const w = EN.museWishParts(x, st.me); return `<div class="why"><p class="whyh">Why ${w.total} % match?</p><p>${w.hits.length ? `Her look is <b>${esc(w.hits.join(' and '))}</b>, which you said you love.` : 'Her look is only loosely related to the styles you picked.'} ${esc(w.colText)}</p><p class="mute">Look ${w.style} % counts for three quarters, colours ${w.col} % for one quarter. Essences are ignored here.</p></div>`; }
   const m = EN.museParts(x, st.me);
-  return `<details class="why"><summary>Why ${m.total} % match?</summary>
-  <p><b>Style ${m.style} %:</b> how close her essence blend is to yours. It counts for three quarters of the match.</p>
-  <p><b>Colours ${m.col} %:</b> ${esc(m.colText)} It counts for one quarter.</p>
-  ${m.notYou.length ? `<p><b>Minus ${m.pen}:</b> she wears a lot of ${m.notYou.map(essName).join(' and ')}, which is not in your blend.</p>` : ''}
-  <p class="mute">100 % would mean her style has exactly your percentages and your colour season.</p></details>`;
+  const keys = ES().order.filter(k => (+P[k] || 0) || (+H[k] || 0));
+  const share = keys.filter(k => (+P[k] || 0) >= 10 && (+H[k] || 0) >= 10 && Math.abs(P[k] - H[k]) < 15).map(essName);
+  const more = keys.filter(k => (+H[k] || 0) - (+P[k] || 0) >= 15).map(k => `more ${essName(k)} (${H[k]} % vs your ${+P[k] || 0} %)`);
+  const less = keys.filter(k => (+P[k] || 0) - (+H[k] || 0) >= 15).map(k => `less ${essName(k)} (${+H[k] || 0} % vs your ${P[k]} %)`);
+  const diff = [...more, ...less];
+  return `<div class="why"><p class="whyh">Why ${m.total} % match?</p>
+  <p>${share.length ? `She shares your <b>${andList(share)}</b>.` : 'Her blend is quite different from yours.'} ${diff.length ? `She has ${andList(diff)}.` : 'Her percentages are close to yours.'}</p>
+  <p>${esc(m.colText)}</p>
+  ${m.notYou.length ? `<p>Minus ${m.pen}: a lot of ${m.notYou.map(essName).join(' and ')}, which is not in your blend.</p>` : ''}
+  <details><summary class="mute">How the number is worked out</summary><p class="mute">Essence likeness ${m.style} % counts for three quarters, colours ${m.col} % for one quarter${m.pen ? `, minus ${m.pen}` : ''}. 100 % would be exactly your percentages and your colour season.</p></details></div>`;
 }
 function museCard(x, s, saved) {
   const top = EN.sorted(x.essences).filter(([, p]) => p > 0).slice(0, 3);

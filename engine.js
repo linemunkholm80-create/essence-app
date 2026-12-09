@@ -111,22 +111,29 @@
     for (const m of out) { const key = m.cutK + m.fabK; if (used.has(key + m.cat) || res.filter(r => r.cutK + r.fabK === key).length >= 2) continue; used.add(key + m.cat); res.push(m); if (res.length >= n) break; }
     return res.map((m, i) => { const c = colors.length ? colors[(i * 5 + 3) % colors.length] : null; return { ...m, color: c, query: (c ? c.n.toLowerCase() + ' ' : '') + m.q }; });
   }
+  // b = budget levels a shop serves: l(ow), m(edium), h(igh)
+  const SHOPS = [
+    ['H&M', 'l', 'https://www2.hm.com/en_gb/search-results.html?q='],
+    ['Zara', 'l', 'https://www.zara.com/search?searchTerm='],
+    ['ASOS', 'l', 'https://www.asos.com/search/?q='],
+    ['Vinted', 'lm', 'https://www.vinted.com/catalog?search_text='],
+    ['eBay', 'lmh', 'https://www.ebay.com/sch/i.html?_nkw='],
+    ['Mango', 'm', 'https://shop.mango.com/gb/en/search?q='],
+    ['COS', 'm', 'https://www.cos.com/en-gb/search?q='],
+    ['Zalando', 'lm', 'https://www.zalando.co.uk/catalog/?q='],
+    ['Massimo Dutti', 'm', 'https://www.massimodutti.com/gb/search?term='],
+    ['Vestiaire', 'mh', 'https://www.vestiairecollective.com/search/?q='],
+    ['Net-a-Porter', 'h', 'https://www.net-a-porter.com/en-gb/shop/search/'],
+    ['Mytheresa', 'h', 'https://www.mytheresa.com/gb/en/women/search?q='],
+    ['Google', 'lmh', 'https://www.google.com/search?tbm=shop&q=']
+  ];
+  const ls = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (_) { return []; } };
   function shopLinks(q, all) {
-    const e = encodeURIComponent(q);
-    let mine = null; try { mine = JSON.parse(localStorage.getItem('stil.shops') || 'null'); } catch (_) {}
-    const list = [
-      ['Zalando', 'https://www.zalando.co.uk/catalog/?q=' + e],
-      ['ASOS', 'https://www.asos.com/search/?q=' + e],
-      ['Mango', 'https://shop.mango.com/gb/en/search?q=' + e],
-      ['COS', 'https://www.cos.com/en-gb/search?q=' + e],
-      ['Vinted', 'https://www.vinted.com/catalog?search_text=' + e],
-      ['Vestiaire', 'https://www.vestiairecollective.com/search/?q=' + e],
-      ['Zara', 'https://www.zara.com/search?searchTerm=' + e],
-      ['H&M', 'https://www2.hm.com/en_gb/search-results.html?q=' + e],
-      ['eBay', 'https://www.ebay.com/sch/i.html?_nkw=' + e],
-      ['Google', 'https://www.google.com/search?tbm=shop&q=' + e]
-    ];
-    return all || !mine || !mine.length ? list : list.filter(([n]) => mine.includes(n));
+    const e = encodeURIComponent(q), mine = ls('stil.shops'), bud = ls('stil.budget');
+    let list = SHOPS;
+    if (!all && mine.length) list = list.filter(s => mine.includes(s[0]));
+    else if (!all && bud.length) list = list.filter(s => bud.some(b => s[1].includes(b)));
+    return list.map(([n, , u]) => [n, u + e]);
   }
 
   // ---------- muses ----------
