@@ -156,6 +156,48 @@ async function analyze(req, res) {
   }
 }
 
+// ---------- /traits: Claude describes visible features on a photo of the user ----------
+// The app sends its own checklist (questions and options), so the server always matches what the user sees.
+async function traits(req, res) {
+  res.setHeader('Content-Type', 'application/json');
+  if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end('{}'); return; }
+  let body;
+  try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
+  if (!codeOk(body.code, 'traits')) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
+  if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
+  const list = (Array.isArray(body.traits) ? body.traits : []).slice(0, 30).filter(t => t && /^[a-z]+$/.test(t.id) && Array.isArray(t.a) && t.a.length && t.a.length <= 10);
+  if (!m || !list.length) { res.writeHead(400).end('{"error":"No image"}'); return; }
+  const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
+  if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
+  const schema = { type: 'object', additionalProperties: false, required: ['person', 'answers', 'notes'], properties: {
+    person: { type: 'boolean', description: 'false if no single person is clearly visible' },
+    answers: { type: 'object', additionalProperties: false, required: list.map(t => t.id), properties: Object.fromEntries(list.map(t => [t.id, { type: 'integer', enum: [-1, ...t.a.map((_, i) => i)] }])) },
+    notes: { type: 'string', description: 'two or three neutral sentences describing what is visible (shapes, lines, contrast), no judgement of attractiveness, weight or age' } } };
+  const questions = list.map(t => `${t.id} - ${String(t.q).slice(0, 80)}:\n` + t.a.map((x, i) => `  ${i}: ${String(x).slice(0, 100)}`).join('\n')).join('\n');
+  try {
+    const r = await client.messages.create({
+      model: MODEL, max_tokens: 3000,
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+      system: 'You describe visible physical features on a photo, neutrally and objectively, to pre-fill a style checklist the user will review and correct. For each question pick the option index that best matches what you can see, or -1 if it cannot be judged from this photo (e.g. height from a close-up, or anything hidden by hair, angle, lighting or makeup). Be conservative: prefer -1 over guessing. Never comment on attractiveness, weight, age, ethnicity or health.',
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+        { type: 'text', text: `Style advice for: ${body.gender === 'm' ? 'a man' : 'a woman'}.\nQuestions:\n${questions}` }
+      ] }]
+    });
+    if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not describe this photo."}'); return; }
+    const out = JSON.parse(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+    console.log('traits: ok', Object.values(out.answers || {}).filter(v => v >= 0).length, 'of', list.length, 'answered');
+    res.writeHead(200).end(JSON.stringify(out));
+  } catch (err) {
+    let msg = 'Something went wrong. Please try again.', code = 500;
+    if (err instanceof Anthropic.AuthenticationError) msg = 'Not set up yet (missing API key).';
+    else if (err instanceof Anthropic.RateLimitError) { msg = 'Busy right now. Try again in a minute.'; code = 429; }
+    else console.error('traits', err);
+    res.writeHead(code).end(JSON.stringify({ error: msg }));
+  }
+}
+
 // ---------- server ----------
 const client = new Anthropic();
 function cors(req, res) {
@@ -170,6 +212,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   if (req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Essence chat is running'); return; }
   if (req.method === 'POST' && req.url === '/analyze') { await analyze(req, res); return; }
+  if (req.method === 'POST' && req.url === '/traits') { await traits(req, res); return; }
   if (req.method !== 'POST' || req.url !== '/chat') { res.writeHead(404).end(); return; }
   if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end(); return; }
   let body;

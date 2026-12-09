@@ -226,7 +226,9 @@ function traitsChecklist(p, isNew) {
   const groups = [...new Set(T.map(t => t.g))];
   sheet(`<h2 style="margin-top:0">Check your features</h2>
   <div class="warnbox"><b>Suggestions only.</b> ${esc(TRAIT_WARN)}</div>
-  <p class="mute">Look in a mirror in daylight, or at photos of yourself without makeup and in plain clothes. Pick what you see. Skip anything you are unsure of.</p>
+  <div class="card"><p style="margin-top:0"><b>Let the app suggest from a photo</b></p><p class="mute" style="font-size:13px">Use a clear photo in daylight, face and body visible, little makeup, plain clothes. The app ticks what it can see and skips what it cannot judge. Check every answer and change what you disagree with. The photo is sent to Claude to be described and is not stored.</p>
+  <label class="btn small">Upload a photo of me<input type="file" accept="image/*" id="trph" hidden></label><p class="mute" id="trst" style="font-size:13px;margin:8px 0 0"></p></div>
+  <p class="mute">Or look in a mirror in daylight and pick what you see. Skip anything you are unsure of.</p>
   ${groups.map(g => `<h3 style="margin:14px 0 2px">${esc(g)}</h3>${T.filter(t => t.g === g).map(t => `<p style="margin:10px 0 4px"><b>${esc(t.q)}</b></p><div class="chips" style="flex-wrap:wrap">${t.a.map((a, i) => `<button type="button" class="chip${ans[t.id] === i ? ' on' : ''}" data-tr="${t.id}" data-ti="${i}">${esc(a.t)}</button>`).join('')}</div>`).join('')}`).join('')}
   <p class="mute" id="trn" style="margin-top:14px"></p>
   <p><button class="btn wide" id="trok">See what my features point to</button></p><button class="btn ghost wide" data-close>Cancel</button>`, el => {
@@ -237,6 +239,18 @@ function traitsChecklist(p, isNew) {
       if (ans[id] === i) delete ans[id]; else ans[id] = i;
       $$(`[data-tr="${id}"]`, el).forEach(x => x.classList.toggle('on', ans[id] === +x.dataset.ti)); cnt();
     });
+    $('#trph', el).onchange = async e => {
+      const f = e.target.files[0]; if (!f) return; const stt = $('#trst', el); stt.textContent = 'The app is looking at the photo… (up to a minute the first time)';
+      try {
+        const bm = await createImageBitmap(await shrink(f, 1400)), k = Math.min(1, 1024 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
+        const r = await fetch(CHAT_API + '/traits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: cv.toDataURL('image/jpeg', 0.85), gender: p.gender, code: localStorage.getItem('stil.chatcode') || '', device: deviceId(), traits: T.map(t => ({ id: t.id, q: t.q, a: t.a.map(x => x.t) })) }) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { code: j.code });
+        if (!j.person) { stt.textContent = 'The app could not see one person clearly on the photo. Try another photo.'; return; }
+        let n = 0; for (const t of T) { const i = j.answers?.[t.id]; if (Number.isInteger(i) && i >= 0 && t.a[i]) { ans[t.id] = i; n++; } }
+        $$('[data-tr]', el).forEach(x => x.classList.toggle('on', ans[x.dataset.tr] === +x.dataset.ti)); cnt();
+        stt.textContent = `The app suggested ${n} of ${T.length} answers. ${j.notes || ''} Check each one below and change what you disagree with.`;
+      } catch (err) { stt.textContent = err.code === 'locked' ? 'Add the access code under Profile first.' : err.message; }
+    };
     $('#trok', el).onclick = async () => {
       if (Object.keys(ans).length < 6) { toast('Answer at least 6 features'); return; }
       p.traits = ans; if (!isNew) await saveProfile(p);
