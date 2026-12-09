@@ -300,8 +300,8 @@ function seasonQuiz(p, isNew) {
 }
 V.profil = () => {
   const p = st.me;
-  return `<h1>Profile</h1><div class="card">${ribbon(p.essences)}<p class="mute" style="margin-top:8px">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>
-  <div class="row"><button class="btn small" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="trc">Check my features</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
+  return `<h1>${esc(p.name || 'Profile')}</h1><p><button class="btn wide" id="ed2">Edit my profile</button></p><p class="mute" style="font-size:13px;margin-top:-4px">Name, women or men, essences and percentages, colour season, styles I love, pieces and fabrics, and the style I want to go for.</p><div class="card">${ribbon(p.essences)}<p class="mute" style="margin-top:8px">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>
+  <div class="row"><button class="btn small ghost" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="trc">Check my features</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
   ${p.typedBy === 'selv' ? '<div class="warnbox">Your essences come from self-testing, so they are suggestions, not a typing. The only reliable way to know them is to be typed by John Kitchener or another trained essence consultant.</div>' : ''}
   ${p.typedBy !== 'selv' ? '<p class="mute">You were typed by a professional. If you take the essence quiz, the app learns from your typing and gets better at typing others.</p>' : ''}
   <h2>Style chat</h2><div class="card"><label class="f" for="pcode" style="margin-top:0">Access code</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input type="text" id="pcode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(localStorage.getItem('stil.chatcode') || '')}"><button class="btn small" id="pcsave">Save</button></div><p class="mute" style="font-size:13px">The same code you chose in Render. It lets the app read your photos and use the chat.</p></div>
@@ -312,6 +312,7 @@ V.profil = () => {
 };
 V.profilMount = v => {
   $('#ed', v).onclick = () => profileForm(structuredClone(st.me), false);
+  $('#ed2', v).onclick = () => profileForm(structuredClone(st.me), false);
   $('#pcode', v).oninput = e => localStorage.setItem('stil.chatcode', e.target.value.trim());
   $('#pcsave', v).onclick = () => { localStorage.setItem('stil.chatcode', $('#pcode', v).value.trim()); $('#pcode', v).blur(); toast('Code saved'); };
   $('#eq', v).onclick = () => essenceQuiz(structuredClone(st.me), false);
