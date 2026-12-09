@@ -444,7 +444,8 @@ function itemEditor(item, status = 'considering') {
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
       if (!n) return; $('#hx', el).value = EN.rgbHex(R / n, G / n, B / n).toLowerCase(); hasColor = true; delete it.colourName; upd();
     };
-    const upd = () => {
+    const upd = () => { try { upd0(); } catch (e) { clientLog('assessment failed: ' + (e.stack || e) + ' | ' + JSON.stringify({ cat: it.cat, place: it.place, essence: it.essence, fabricEss: it.fabricEss, printEss: it.printEss, hex: it.hex, mix: it.mix, flags: it.flags, details: it.details, status: it.status })); } };
+    const upd0 = () => {
       it.name = $('#nm', el).value; it.cat = $('#ct', el).value; it.place = $('#pl', el).value; it.essence = $('#es', el).value; it.fabricEss = $('#ef', el).value; it.printEss = $('#ep', el).value;
       it.details = +$('#dt', el).value || 0; it.hex = hasColor ? $('#hx', el).value.toUpperCase() : ''; it.price = $('#pr', el).value; it.status = $('#stt', el).value; it.note = $('#nt', el).value;
       it.manual = [...touched]; it.flags = {}; $$('[data-fl]', el).forEach(c => { if (c.checked) it.flags[c.dataset.fl] = true; });
@@ -1002,6 +1003,9 @@ async function analyzePhoto(blob, hint) {
   if (!r.ok) throw Object.assign(new Error(j.error || 'The app could not look at the photo.'), { code: j.code });
   return j;
 }
+// report any error on the phone to the server log, so problems can be found without the phone
+window.addEventListener('error', e => clientLog('error: ' + (e.error?.stack || e.message) + ' @ ' + location.hash));
+window.addEventListener('unhandledrejection', e => clientLog('rejection: ' + (e.reason?.stack || e.reason) + ' @ ' + location.hash));
 function clientLog(msg) { try { fetch(CHAT_API + '/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg, ua: navigator.userAgent }) }).catch(() => {}); } catch (_) {} }
 // Fallback cut-out from Claude's outline of the piece: fill the polygon, soften the edge a little.
 async function polygonCut(blob, outline) {
