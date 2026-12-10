@@ -115,7 +115,7 @@ window.ESSENCES = {
     },
     angelic: {
       name: 'Angelic', color: '#C9D6E3',
-      core: 'Ethereal and from another age. The delicate, mystical and floating.',
+      core: 'Ethereal and otherworldly. The delicate, mystical and floating.',
       shapes: 'Long, cascading shapes and elongated patterns.',
       fabrics: 'Very fine, fragile-looking, often sheer fabrics.',
       prints: 'Organic, ambiguous patterns.',
@@ -298,7 +298,7 @@ window.ESSENCE_AVOID = {
   },
   angelic: {
     none: {
-      shapes: 'Long floating, cascading shapes that seem from another era.',
+      shapes: 'Long floating, cascading shapes that seem weightless.',
       fabrics: 'Sheer, gauzy, fragile-looking fabrics: chiffon, tulle, organza, fine transparent layers.',
       prints: 'Wispy, ambiguous, organic prints, watercolour washes.',
       accessories: 'Fine mystical jewellery, very delicate chains, celestial motifs.',

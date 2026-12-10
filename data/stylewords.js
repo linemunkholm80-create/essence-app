@@ -246,6 +246,6 @@ window.STYLE_WORDS = [
   { w: 'dreamy', da: ['drømmende', 'æterisk'], k: 'mood', e: { angelic: 3 } },
   { w: 'bohemian', da: ['boheme', 'boho'], k: 'mood', e: { natural: 2, angelic: 1 } },
   { w: 'luxurious', da: ['luksuriøs', 'eksklusiv'], k: 'mood', e: { classic: 2, romantic: 2 } },
-  { w: 'vintage', da: ['retro'], k: 'mood', e: { classic: 1, romantic: 1, angelic: 1 } },
+  { w: 'vintage', da: ['retro'], k: 'mood', e: { classic: 1, romantic: 1, youthful: 1 } },
   { w: 'powerful', da: ['magtfuld', 'power'], k: 'mood', e: { dramatic: 2, classic: 1 } }
 ];
