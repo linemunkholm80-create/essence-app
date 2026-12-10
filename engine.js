@@ -80,9 +80,11 @@
     }
     // the match and what kind of "good" this is
     const small = topK && have(topK) > 0 && have(topK) < 20 && have(topK) >= need;
+    const allYou = Object.entries(mixAll).every(([k, v]) => v <= 0 || val(k) >= 1);
+    const redParts = Object.entries(mixAll).filter(([k, v]) => v > 0 && val(k) < 1).map(([k, v]) => { const ps = plist.filter(x => x.essence === k); return ps.length ? ps.map(x => /^the /i.test(x.what) ? x.what : 'the ' + x.what).join(', ') : (v >= 100 ? 'the whole piece' : `the ${E().list[k].name} part`); }).join(' and ');
     if (Object.keys(mixAll).length) add(essLvl === 'good' ? 'good' : essLvl, essLvl === 'good'
-      ? (small ? `${match} % match with you. Good choice as your ${E().list[topK].name} piece: ${E().list[topK].name} is a small part of you (${have(topK)} %), so wear only one ${E().list[topK].name} piece per outfit.` : `${match} % match with you. This is very you, so it goes with most of your outfits.`)
-      : essLvl === 'warn' ? `${match} % match with you. Most of the piece is you, but the parts marked in red pull away. Think it over.` : `${match} % match with you. Too much of this piece is not you, or is more than you carry in ${kind === 'accessory' ? 'an accessory' : 'a ' + kind}.`);
+      ? (allYou ? 'Everything in this piece is in your essences.' : `Almost everything in this piece is in your essences, apart from ${redParts}.`) + (small ? ` Wear it as your ${E().list[topK].name} piece: ${E().list[topK].name} is a small part of you (${have(topK)} %), so one ${E().list[topK].name} piece per outfit is enough.` : '')
+      : essLvl === 'warn' ? `Most of this piece is in your essences, but not ${redParts}. Think it over.` : `Too much of this piece is not you, or is more than you carry: ${redParts}.`);
     const essLabel = essLvl === 'good' && small ? `Good choice as your ${E().list[topK].name} piece` : null;
     // How much of your essence this piece uses up for one outfit (Kitchener: accessory ~10 %, one garment ~20 %, a dress ~35 % of an outfit).
     // Only for pieces worth keeping, and only for essences that cover at least 10 % of the piece.
@@ -115,11 +117,13 @@
       else add(face ? 'warn' : 'ok', `The colour is not in your palette (your nearest colour is ${pal.c.n.toLowerCase()}).${face ? ' Wear it lower down on the body, or put a colour from your palette near your face.' : ' Lower down on the body, that is fine.'}`);
       if (face && se.value > 0.3 && L < 28 && !out.some(o => o.lvl === 'bad' && o.t.startsWith('The colour'))) add('warn', `Very dark colours near the face are hard for your season (${se.name}). An open neckline and light jewellery help. ${se.black || ''}`);
     }
+    const cover = {};
+    for (const [k, p] of Object.entries(profile.essences || {})) if (+p > 0) cover[k] = Math.min(1, (need * (mixAll[k] || 0) / 100) / +p);
     const cnt = out.filter(o => !o.x), worst = essLvl === 'bad' || cnt.some(o => o.lvl === 'bad') ? 'bad' : essLvl === 'warn' || cnt.some(o => o.lvl === 'warn') ? 'warn' : 'good';
     // if something other than the essences (the colour, a ticked box) lowers the verdict, say so plainly
     const rank = { good: 0, warn: 1, bad: 2 }, lowered = cnt.filter(o => rank[o.lvl] > rank[essLvl] && rank[o.lvl] === rank[worst]);
-    if (lowered.length && Object.keys(mixAll).length) out.unshift({ lvl: worst, t: `The essences are ${match} % you, so the cut and fabric are not the problem. The verdict is lowered by: ${lowered.map(o => o.t.split(/[.:]/)[0].toLowerCase()).join('; ')}.`, no: true, x: true });
-    return { lines: out, overall: worst, match: Object.keys(mixAll).length ? match : null, label: worst === 'good' && essLabel ? essLabel : { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
+    if (lowered.length && Object.keys(mixAll).length) out.unshift({ lvl: worst, t: `The cut and fabric are not the problem. The verdict is lowered by: ${lowered.map(o => o.t.split(/[.:]/)[0].toLowerCase()).join('; ')}.`, no: true, x: true });
+    return { lines: out, overall: worst, match: Object.keys(mixAll).length ? match : null, cover: Object.keys(mixAll).length ? cover : null, label: worst === 'good' && essLabel ? essLabel : { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
   }
 
   // ---------- outfit slots from percentages ----------
