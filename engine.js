@@ -72,7 +72,7 @@
         add('bad', `${whatOf(k, v)}: ${info.name}, which is not one of your essences.${essLvl === 'bad' ? (v >= 20 ? ` That is a big part of the piece, and the main reason it is not for you. ${info.avoidIf0}` : '') : ` If you keep the piece, keep it in mind when you put the rest of the outfit together: let the other pieces carry your own essences, with no more ${info.name}.`}`, true);
       } else if (p < need) {
         // one of your essences, but you have less than this kind of piece needs
-        add('bad', `${whatOf(k, v)}: ${info.name}. ${p >= 20 ? `You have ${p} % ${info.name}: enough for a top or a jacket, but a whole dress in it is more ${info.name} than you carry. ` : `${info.name} is only a small part of you (${p} %), so ${kind === 'accessory' ? 'this much of it' : 'a whole piece in it'} is more ${info.name} than you carry. `}${p >= 20 ? '' : p >= 10 ? `Your ${info.name} fits better in an accessory: a bag, a belt or a scarf.` : `Keep ${info.name} to a small detail.`}`, true);
+        add('bad', `${whatOf(k, v)}: ${info.name}. ${p >= 20 ? `You have ${p} % ${info.name}: enough for a top or a jacket, but a whole dress in it is more ${info.name} than you carry. ` : `${info.name} is only a small part of you (${p} %), so ${kind === 'accessory' || v < 70 ? 'this much of it' : 'a whole piece in it'} is more ${info.name} than you carry. `}${p >= 20 ? '' : p >= 10 ? `Your ${info.name} fits better in an accessory: a bag, a belt or a scarf.` : `Keep ${info.name} to a small detail.`}`, true);
       } else {
         add('good', `${whatOf(k, v)}: ${info.name}. ${p < 20 ? `You have ${p} % ${info.name}, which is just right for ${kind === 'accessory' ? 'an accessory' : 'this'}.` : howMuch(info.name, p)}`);
       }
