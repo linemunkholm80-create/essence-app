@@ -390,8 +390,8 @@ function itemEditor(item, status = 'considering') {
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
-  <label class="f" for="nm">What is it?</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
-  <p class="mute" id="pwhint" style="font-size:13px;margin:4px 0 0">Describe the cut, fabric and pattern in a few words. The app works out the rest.</p>
+  <label class="f" for="nm">What is it? <small class="mute">(filled in from the photo)</small></label><input type="text" id="nm" value="${esc(it.name)}" placeholder="Filled in by the app, or type e.g. velvet wrap blouse">
+  <p class="mute" id="pwhint" style="font-size:13px;margin:4px 0 0">Just take or choose a photo: the app reads the piece, the colour and the essences itself. Only type here if you have no photo, or to correct what it read.</p>
   <div id="read" class="readout"></div>
   <details id="adj"><summary>Adjust what the app read</summary>
   <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${cats().map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
@@ -491,7 +491,7 @@ function itemEditor(item, status = 'considering') {
     $('#hx', el).addEventListener('input', () => { hasColor = true; delete it.colourName; upd(); });
     el.addEventListener('input', upd); el.addEventListener('change', upd); upd(); readout();
     $('#sv', el).onclick = async () => {
-      upd(); if (!it.name.trim()) { toast('Give the piece a name'); $('#nm', el).focus(); return; }
+      upd(); if (!it.name.trim() && (photoBlob || it.photo)) it.name = catLabel(it.cat) || 'Piece'; if (!it.name.trim()) { toast('Take a photo or write what the piece is'); $('#nm', el).focus(); return; }
       let cut = null;
       if (photoBlob) { it.photo = await DB.putBlob(photoBlob); delete it.cutout; cut = pendingCut === null ? await bestCutout(photoBlob) : pendingCut || null; if (cut) it.cutout = await DB.putBlob(cut); }
       await DB.put('items', it); await loadMine(); closeSheet(); toast(!photoBlob ? 'Saved to wardrobe' : cut ? 'Saved. The background is removed, fine-tune it under AI-me if needed' : 'Saved. The background was too busy to remove, you can cut it out under AI-me'); render();
