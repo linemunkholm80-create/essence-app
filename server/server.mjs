@@ -96,7 +96,7 @@ const essEnum = { type: 'string', enum: [...ESS, 'none'] };
 const num = { type: 'number' };
 const ANALYZE_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['found', 'name', 'cat', 'place', 'cut', 'fabric', 'pattern', 'mix', 'hex', 'colour', 'details', 'point', 'box', 'outline', 'why'],
+  required: ['found', 'name', 'cat', 'place', 'cut', 'fabric', 'pattern', 'parts', 'hex', 'colour', 'details', 'point', 'box', 'outline', 'why'],
   properties: {
     found: { type: 'boolean', description: 'false if no clothing, shoe, bag, jewellery or accessory is visible' },
     name: { type: 'string', description: 'Short everyday English name with colour, cut and fabric, e.g. "white leather low-top sneakers", "dusty pink silk wrap blouse"' },
@@ -105,7 +105,10 @@ const ANALYZE_SCHEMA = {
     cut: { ...essEnum, description: 'the essence the cut/shape expresses most (for jewellery: the design)' },
     fabric: { ...essEnum, description: 'the essence the fabric/texture expresses most (for jewellery, shoes and bags: the material, e.g. metal, pearls, leather)' },
     pattern: { ...essEnum, description: "the essence of the pattern (for jewellery: the stones and surface), or 'none' if plain" },
-    mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'how much of each essence the piece expresses as a whole, integers summing to 100; weigh by how much of the piece each feature takes up: overall cut and main fabric dominate, small details are only nuances; usually 1 to 3 essences' },
+    parts: { type: 'array', description: 'the piece split into its visible parts by share of its surface. First the base: the body of the piece, whose essence comes from its overall cut/silhouette and main fabric together. Then each detail that is its own area (sleeves, collar, ruffle, bows, trim, buttons, embroidery, a print area). Areas are integer percentages of the visible surface and sum to 100. A plain piece is one part of 100.', items: { type: 'object', additionalProperties: false, required: ['what', 'area', 'essence'], properties: {
+      what: { type: 'string', description: 'short name, e.g. "fitted body with high neck", "small puff sleeves", "peplum ruffle", "bows"' },
+      area: { type: 'integer', description: 'share of the visible surface, 1-100' },
+      essence: { type: 'string', enum: ESS, description: 'the essence this part expresses' } } } },
     hex: { type: 'string', description: 'main colour of the piece itself as #RRGGBB, corrected for lighting (white shoes are white even in shade)' },
     colour: { type: 'string', description: 'plain colour name, e.g. white, cream, navy, dusty pink' },
     details: { type: 'integer', description: 'number of decorative details (ruffles, bows, embellishment, contrast trim); 0 for plain' },
@@ -126,7 +129,7 @@ const CLOTHES_GUIDE = `How each essence shows in clothes and jewellery:
 - Youthful: sweet and decorative; small shapes and small scale, often rounded; small florals, bows, ruffles, puff sleeves, Peter Pan collars, empire waists, smocking; light, fine fabrics (cotton lawn, broderie, fine knits, Fair Isle); vintage touches; small, finely decorated accessories and delicate jewellery (lockets, cloisonné, tiny charms); pointed shoes rarely suit.
 - Angelic: ethereal and otherworldly; when Kitchener says Angelic looks seem to belong to "another age" he means timeless, mythical and dreamlike (legends, fairy tales, mermaids, fairies, the celestial; at most a soft medieval or Pre-Raphaelite feel), never a concrete historical period like Victorian or Edwardian; long, cascading, floaty lines; layered sheer fabrics that seem to hover; very fine, fragile, often sheer fabrics (chiffon, organza, fine lace); handkerchief hems; elongated, ambiguous or cosmic prints; very fine, light, mystical-looking jewellery (fine chains, moonstone, celestial motifs).
 Period and vintage pieces (Victorian, Edwardian, antique-inspired): an old-fashioned or historical look is NEVER a sign of Angelic by itself. Judge the actual design, following Kitchener (he places "Victorian gingerbread" under Youthful): small decorative details, ruffles, pin-tucks, lace trim, small buttons, puff sleeves, cameos and things in miniature are Youthful; velvet, rich lace, brocade, deep colours and draping are Romantic; a high neat collar, tailored fit and symmetry are Classic. Only call it Angelic when the piece itself is very fine, sheer, floaty and long, with a timeless, mythical or dreamlike feel (moon, star or water motifs in jewellery).
-Weighting: judge a piece by how much of it each feature takes up. The overall cut and silhouette (fit, length, neckline, the main shape) and the main fabric carry most of the weight, about 70-80 % together. Small details that take up little of the piece (small sleeves, a trim, a little ruffle, buttons, a bow) are nuances: together usually 10-25 %, a single small detail about 5-10 %. A detail only gets more when it dominates the piece (e.g. huge sleeves, ruffles all over).
+Weighting by surface: split the piece into its parts and estimate how much of the visible surface each part covers. The base (the body of the piece) carries the essence of the overall cut/silhouette and main fabric together, and usually covers most of the surface. Each detail gets only its own share: if bows cover 10 % of the piece, they give 10 %. A detail only gets a big share when it really covers a big part of the piece (e.g. huge sleeves, ruffles all over).
 Puff sleeves depend on size and fabric: small, crisp, short puff sleeves (e.g. cotton) are Youthful; large, soft, gathered sleeves that fall softly (balloon or bishop sleeves in silk, chiffon, velvet) are Romantic; very large, stiff, sculptural sleeves are Dramatic.
 Mixing in one piece: a piece can carry two essences, e.g. ruching (Romantic) with a tailored collar (Classic), or a pleated silk bag (Romantic) with a big chain handle (Dramatic).`;
 
@@ -162,6 +165,11 @@ async function analyze(req, res) {
     if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not describe this photo."}'); return; }
     const text = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
     const out = JSON.parse(text);
+    // the blend is calculated from the parts' surface shares, not guessed
+    const parts = (out.parts || []).filter(x => ESS.includes(x.essence) && x.area > 0), tot = parts.reduce((a, x) => a + x.area, 0);
+    out.mix = Object.fromEntries(ESS.map(k => [k, 0]));
+    if (tot) { for (const x of parts) out.mix[x.essence] += x.area / tot * 100; for (const k of ESS) out.mix[k] = Math.round(out.mix[k]); out.parts = parts.map(x => ({ ...x, area: Math.round(x.area / tot * 100) })); }
+    else if (out.cut && out.cut !== 'none') out.mix[out.cut] = 100;
     console.log('analyze: ok', out.name, out.colour, out.hex, JSON.stringify(out.mix), 'tokens', r.usage.input_tokens, r.usage.output_tokens);
     res.writeHead(200).end(JSON.stringify(out));
   } catch (err) {

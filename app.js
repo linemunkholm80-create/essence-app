@@ -422,7 +422,7 @@ function itemEditor(item, status = 'considering') {
         if (!light) { $('#ct', el).value = r.cat; $('#pl', el).value = r.place; $('#es', el).value = ne(r.cut); $('#ef', el).value = ne(r.fabric); $('#ep', el).value = ne(r.pattern); $('#dt', el).value = r.details || 0;
         ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => touched.add(id)); }
         if (/^#[0-9a-f]{6}$/i.test(r.hex)) { $('#hx', el).value = r.hex.toLowerCase(); hasColor = true; it.colourName = String(r.colour || '').trim().toLowerCase(); }
-        it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
+        it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || ''; it.parts = Array.isArray(r.parts) ? r.parts : [];
         readout(); upd();
         help.innerHTML = busy('Read. Now removing the background…');
         clientLog('cut start, outline points ' + (r.outline || []).length);
@@ -459,7 +459,7 @@ function itemEditor(item, status = 'considering') {
       const se = EN.season(st.me.season);
       if (it.hex) { const n = se ? EN.nearest(it.hex, EN.allColors(se)) : {}; $('#hxn', el).innerHTML = `<b style="color:var(--ink);font-size:15px">${esc(cap(it.colourName || colourWord(it.hex)))}</b>${n.c && n.d < 12 ? '<br>In your palette' : ''}`; }
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
-      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${(() => { const L = l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`, yes = v.lines.filter(l => ['good', 'ok'].includes(l.lvl) && !l.no), no = v.lines.filter(l => ['bad', 'warn'].includes(l.lvl) || l.no), info = v.lines.filter(l => l.lvl === 'info');
+      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${partsHtml(it.parts)}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${(() => { const L = l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`, yes = v.lines.filter(l => ['good', 'ok'].includes(l.lvl) && !l.no), no = v.lines.filter(l => ['bad', 'warn'].includes(l.lvl) || l.no), info = v.lines.filter(l => l.lvl === 'info');
         return `${yes.length ? `<p style="margin:12px 0 2px"><b>What works for you in this piece</b></p>${yes.map(L).join('')}` : ''}${no.length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this piece</b></p>${no.map(L).join('')}` : ''}${info.length ? `<div style="margin-top:12px">${info.map(L).join('')}</div>` : ''}`; })()}</div>` : '';
     };
     const touched = new Set(item?.manual || []);
@@ -624,6 +624,11 @@ function photoLookSheet(l) {
   });
 }
 const owned = () => st.items.filter(i => !st.ownOnly || i.status === 'own' || i.status === 'bought');
+// how the piece's blend was worked out: each part's share of the surface and its essence
+function partsHtml(parts) {
+  if (!Array.isArray(parts) || parts.length < 2) return '';
+  return `<details class="parts"><summary>How this is worked out</summary><p class="mute" style="font-size:13px;margin:6px 0">Each part counts by how much of the piece it covers.</p>${parts.map(x => `<div class="prow"><span>${esc(cap(x.what))}</span><span class="mute">${x.area} %</span><span><span class="dot" style="--c:${essColor(x.essence)}"></span> ${essName(x.essence)}</span></div>`).join('')}</details>`;
+}
 // small stacked bar + labels showing essence percentages
 function mixBar(m, big) {
   const e = Object.entries(m).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]);
@@ -1085,7 +1090,7 @@ async function bulkAdd(files, status) {
         if (!r.found) { fail++; row(i, 'Photo ' + (i + 1), 'No piece of clothing or jewellery found, skipped', '', 'bad'); return; }
         const ne = x => x === 'none' ? '' : x;
         const it = { id: DB.uid(), pid: st.me.id, name: cap(r.name || 'Piece'), cat: r.cat, place: r.place, essence: ne(r.cut), fabricEss: ne(r.fabric), printEss: ne(r.pattern), details: r.details || 0,
-          hex: /^#[0-9a-f]{6}$/i.test(r.hex) ? r.hex.toUpperCase() : '', colourName: String(r.colour || '').trim().toLowerCase(), mix: Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)), why: r.why || '',
+          hex: /^#[0-9a-f]{6}$/i.test(r.hex) ? r.hex.toUpperCase() : '', colourName: String(r.colour || '').trim().toLowerCase(), mix: Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)), why: r.why || '', parts: Array.isArray(r.parts) ? r.parts : [],
           flags: {}, price: '', status: $('#bst', el)?.value || status, note: '', created: Date.now() };
         row(i, cap(it.name), 'Removing the background…', it.hex);
         it.photo = await DB.putBlob(blob);

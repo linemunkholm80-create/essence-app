@@ -55,6 +55,12 @@
       else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`, p < 15 && role === PW.cut);
       seen.add(k);
     }
+    // details measured by surface: a part in an essence the person does not have
+    for (const x of (Array.isArray(item.parts) ? item.parts : [])) {
+      const info = E().list[x.essence], p = +profile.essences?.[x.essence] || 0;
+      if (!info || seen.has(x.essence) || x.area < 5) continue;
+      if (p === 0) { add(x.area >= 20 ? 'bad' : 'warn', `${String(x.what).charAt(0).toUpperCase() + String(x.what).slice(1)} (${x.area} % of the piece): ${info.name}, which is not one of your essences.${x.area < 20 ? ' It is a small part, so the piece can still work, but it pulls away from you.' : ''}`, true); seen.add(x.essence); }
+    }
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Good mix: two of your essences in one piece. That is an easy way to wear both.');
