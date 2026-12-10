@@ -75,13 +75,6 @@
     const worst = out.some(o => o.lvl === 'bad') ? 'bad' : out.some(o => o.lvl === 'warn') ? 'warn' : 'good';
     return { lines: out, overall: worst, label: { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
   }
-  function metalFor(hex, se) {
-    const [, a, b] = lab(hex), warm = b > 8 || a > 12 && b > 0;
-    const best = (se.metals?.best || []).join(', ');
-    if (se.temp > 0.3) return `${best || 'gold'}.`;
-    if (se.temp < -0.3) return `${best || 'silver'}.`;
-    return warm ? `the colour is warm, so gold or ${best}.` : `the colour is cool, so silver or ${best}.`;
-  }
 
   // ---------- outfit slots from percentages ----------
   function slots(profile) {
