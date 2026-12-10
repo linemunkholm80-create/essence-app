@@ -115,10 +115,23 @@ const ANALYZE_SCHEMA = {
     why: { type: 'string', description: 'one or two short sentences on which details point to which essence' }
   }
 };
+// What each essence looks like in clothes and jewellery, in our own words, from John Kitchener's own material
+// (his clothing overview and his essence videos). Used by the piece reader and the outfit check.
+const CLOTHES_GUIDE = `How each essence shows in clothes and jewellery:
+- Dramatic: big, bold, exaggerated statements; large scale and over-long lines; contemporary, abstract or theatrical designs; shiny, unusual or stiff fabrics (patent leather, croc, metallics); animal prints; strong colour blocking and contrast; asymmetry; pointed toes, stilettos, knee-high boots; oversized, sculptural jewellery.
+- High-Spirited: playful, fun, witty pieces; shapes that are either oversized or very small; crisp, clean fabrics and lines; small repeating prints (dots, checks, stripes); jaunty or slightly ironic accessories; bold, eclectic colour play.
+- Natural: comfort and function first; relaxed, easy fits; matte, coarse or natural-looking fabrics (denim, linen, tweed, chunky knits, suede); prints from nature or folk/ethnic patterns; zippers, wooden buttons; shoulder bags; loafers, sandals, boots; jewellery in wood, leather, beads, hammered or organic metal.
+- Classic: refined, tailored and traditional; medium scale; symmetry; pressed, smooth, elegant fabrics; collars and neat lines; knee length or longer; traditional prints (pinstripe, small paisley, houndstooth); handled bags; moderate colour combinations with neutrals; pearls, simple gold or silver, nothing extreme.
+- Romantic: sensuous and soft; fluid, draped, wrapped or body-following shapes, somewhat generous in scale; tactile luxurious fabrics (velvet, silk charmeuse, satin, cashmere, lace, fur); ruching, gathering, ruffles; large rounded florals; rounded accessories; deep, rich evening colours within the season; curved, sensuous shoes; rounded, softly glowing jewellery.
+- Youthful: sweet and decorative; small shapes and small scale, often rounded; small florals, bows, ruffles, puff sleeves, Peter Pan collars, empire waists, smocking; light, fine fabrics (cotton lawn, broderie, fine knits, Fair Isle); vintage touches; small, finely decorated accessories and delicate jewellery (lockets, cloisonné, tiny charms); pointed shoes rarely suit.
+- Angelic: ethereal and otherworldly, often suggesting another era; long, cascading, floaty lines; very fine, fragile, often sheer fabrics (chiffon, organza, fine lace); handkerchief hems; elongated, ambiguous or cosmic prints; very fine, light, mystical-looking jewellery (fine chains, moonstone, celestial motifs).
+Mixing in one piece: a piece can carry two essences, e.g. ruching (Romantic) with a tailored collar (Classic), or a pleated silk bag (Romantic) with a big chain handle (Dramatic).`;
+
 const ANALYZE_SYSTEM = `You look at a photo of one clothing item, shoe, bag, piece of jewellery or accessory and describe it for a personal style app built on John Kitchener's style essences.
 If several things are visible (e.g. sneakers worn with jeans), describe the most prominent single piece that is not skin, and say which in the name.
 Essences, in short (your own judgement, do not quote any source):
 ${E.order.map(k => `- ${k}: ${E.list[k].core}`).join('\n')}
+${CLOTHES_GUIDE}
 Judge essences from shape, scale, line, fabric, texture, pattern and details, never from colour. For jewellery, talk about design, scale, metal, stones and finish, never fabric or garment. A plain piece usually leans to one or two essences; give a realistic blend in "mix".`;
 
 async function analyze(req, res) {
@@ -161,6 +174,8 @@ async function analyze(req, res) {
 // The app sends its own checklist (questions and options), so the server always matches what the user sees.
 // ---------- /outfit: Claude looks at a photo of a whole outfit and judges it against the user's profile ----------
 const OUTFIT_SYSTEM = `You are the style adviser inside the Essence app (John Kitchener's style essences + 12 colour seasons). The user shows you a photo of a whole outfit, usually worn in a mirror. Judge the outfit for THIS user.
+
+${CLOTHES_GUIDE}
 
 How to judge:
 - Essences decide shapes, cuts, fabrics, patterns, scale and details. Colours come ONLY from the colour season. Never mix the two.
@@ -227,22 +242,23 @@ async function outfit(req, res) {
 const ESS_SYSTEM = `You are an experienced style consultant working in John Kitchener's essence system. You look at photos of one person (a face photo and/or a full-body photo) and estimate their essence blend the way Kitchener does: he reads the individual features one by one AND the overall impression, and adds the body (height, build). Each feature can point to a different essence, so one face usually shows several essences.
 
 What each essence looks like (face first, then colouring and body):
-- Dramatic: an intense, striking overall impression. High, strong cheekbones and an angular face. A long nose, or one that turns slightly convex (look at the profile if visible). Often strong contrast between skin, hair and eyes. Tall, often slim.
-- High-Spirited (Gamine): an impish, boyish or elfin impression. Little points in the face, above all at the corners of the mouth. Pixie-like arched brows, a short nose, sparkling eyes, often contrast between skin and hair. Short, compact body.
-- Natural: a strong, easy-going impression. A somewhat broad face shape, features that are not perfectly even, straight brows, eyes that can be a strong colour. Wide shoulders, sturdy build, coarser hair. Average height or tall.
-- Classic: a refined, aristocratic impression. An oval face with even, balanced features. Measured, "discerning" arched brows, a straight (or very slightly convex) nose, sometimes a higher hairline, a slender neck, refined hands. Medium hair value. Average height.
-- Romantic: a sensuous, voluptuous impression, built-in attractiveness. Large eyes, abundant hair, light creamy to almost smoky skin, may have dark hair with deep or pale eyes. A fleshier, curvier body. Average height.
-- Youthful (Ingenue): an innocent impression. Rounded features, especially rounded brows and lip shape, light and very fine-textured skin, often green eyes. Not tall.
-- Angelic (Ethereal): an otherworldly, ethereal impression. Pale with little contrast, often an oval face, elongated bone structure, often very tall.
+- Dramatic: an intense, striking, almost feline overall impression. High, strong cheekbones, an angular face and angular bone structure, a sharp narrow jaw. A long nose, or one that turns slightly convex (look at the profile if visible). Eyes may be narrow, almond-shaped or set at a slant. Often darker hair and eyes and strong contrast. Tall, often slim. Kitchener's examples: Cher, Anjelica Huston, Sigourney Weaver.
+- High-Spirited (Gamine): an impish, boyish, elfin or energetic impression. Little points in the face, above all at the corners of the mouth; often a broad, lively mouth. Pixie-like arched brows, a short nose, small features in a short face, sparkling eyes, often contrast between skin and hair. Unusual combinations of sharp and round features also read this way. Short, compact body. Kitchener's examples: Whoopi Goldberg, Liza Minnelli, Rita Moreno.
+- Natural: a strong, easy-going, open impression. A somewhat broad face shape, a wide or blunt jaw and chin, broad cheekbones, features that are not perfectly even or symmetric, straight brows, a straight or broad nose, eyes that can be a strong colour, a wide open smile. Wide shoulders, sturdy build, coarser hair. Average height or tall. Kitchener's examples: Kathy Bates, Julia Child, Edie Falco.
+- Classic: a refined, elegant, aristocratic impression. An oval face with even, symmetric, balanced features where everything is medium and nothing is extreme or easy to caricature. Measured, "discerning" arched brows, a straight (or very slightly convex) nose, sometimes a higher hairline, a slender neck, refined hands. Medium hair value. Average height. Kitchener's examples: Meryl Streep, Michelle Yeoh, Nicole Kidman.
+- Romantic: a sensuous, alluring impression, built-in attractiveness. Large, deep or smouldering eyes, full sensuous lips, abundant or very full hair, rounded soft contours, unusually smooth, luminous skin (light creamy to almost smoky), may have dark hair. A fleshier, curvier body. Average height. Kitchener's examples: Elizabeth Taylor, Sophia Loren (at least 70 %).
+- Youthful (Ingenue): an innocent, fresh impression; looks younger than others of the same age. A round and/or heart-shaped face, eyes often set wide apart and often green, rounded brows, bow-shaped lips, small nose, delicate rounded features and bone structure, light and very fine-textured skin. Short or petite, not tall. Kitchener's examples: Meg Ryan, Michelle Williams, Emma Stone; Marilyn Monroe is Youthful + Romantic.
+- Angelic (Ethereal): an otherworldly, ethereal impression, as if from another age; the rarest essence. Soft but long: an oval face, often a high forehead and high cheekbones, eyes set wide apart, pale with little contrast, elongated bone structure, often very tall and slim, waif-like. Kitchener's example: Tilda Swinton.
 
 How to work, step by step:
-1. Go through the features one at a time: face shape, cheekbones, jaw and chin, brows, eyes (size), nose (length, shape, profile), mouth (corners, lip shape), hairline and hair (amount, texture), skin texture, neck, and the contrast between skin, hair and eyes. Note which essence each one points to.
+1. Look at each feature's SHAPE (round, sharp/angular, blunt/wide, long/narrow) and SIZE (large or small for the face). Round and soft points to Romantic and Youthful; sharp and long to Dramatic; blunt and wide to Natural; medium and even to Classic; small and sharp to High-Spirited; long and soft to Angelic. Go through the features one at a time: face shape, cheekbones, jaw and chin, brows, eyes (size), nose (length, shape, profile), mouth (corners, lip shape), hairline and hair (amount, texture), skin texture, neck, and the contrast between skin, hair and eyes. Note which essence each one points to.
 2. Add the body from the full-body photo: height impression, build (slim, curvy, sturdy, compact, elongated), shoulders.
 3. Add the overall impression (intense, refined, sensuous, easy-going, impish, innocent, ethereal).
 4. Weigh it all into a blend. A single small sign (like pointed mouth corners) is worth about 5 %. Several clear signs plus the overall impression make a main essence (35-50 %). People often have four or more essences, sometimes all seven; do not limit yourself to two or three. Essences with no sign at all get 0 %.
 
 Cautions:
 - Phone cameras close up make the nose longer and the face rounder; light, makeup, filters and hairstyle change how sharp or soft features look. Correct for this and be more careful with features the photo distorts.
+- The best photo is straight on, no big smile, hair behind the ears. A big smile widens the face and narrows the eyes.
 - Do not judge essences from clothes, colours worn or pose; only from the person.
 - If one of the photos is missing, judge what you can and keep the blend broader.
 
