@@ -15,6 +15,8 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = fals
 function sheet(html, onMount) { const s = $('#sheet'), i = $('.sheet-in', s); i.innerHTML = '<div class="grab"></div>' + html; s.hidden = false; document.body.style.overflow = 'hidden'; onMount && onMount(i); }
 function closeSheet() { $('#sheet').hidden = true; document.body.style.overflow = ''; }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' || e.target.closest('[data-close]')) closeSheet(); });
+// a small spinner + text, shown while the app waits for Claude
+const busy = t => `<span class="spin" aria-hidden="true"></span> ${t}`;
 const essColor = k => ES().list[k]?.color || '#999';
 const essName = k => ES().list[k]?.name || '';
 async function hydrate(root = document) { for (const im of $$('[data-blob]', root)) { const u = await DB.url(im.dataset.blob); if (im.tagName === 'IMG') im.src = u; else im.style.backgroundImage = `url("${u}")`; } }
@@ -249,7 +251,7 @@ function traitsChecklist(p, isNew) {
     const toUrl = async f => { const bm = await createImageBitmap(await shrink(f, 1400)), k = Math.min(1, 1024 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close(); return cv.toDataURL('image/jpeg', 0.85); };
     $('#trgo', el).onclick = async () => {
       const stt = $('#trst', el), box = $('#trmix', el), go = $('#trgo', el); go.disabled = true; box.innerHTML = '';
-      stt.textContent = 'The app is looking at the photos… (up to a minute the first time)';
+      stt.innerHTML = busy('The app is looking at the photos… (up to a minute the first time)');
       try {
         const body = { gender: p.gender, code: localStorage.getItem('stil.chatcode') || '', device: deviceId(), traits: T.map(t => ({ id: t.id, q: t.q, a: t.a.map(x => x.t) })) };
         if (photos.face) body.face = await toUrl(photos.face); if (photos.body) body.body = await toUrl(photos.body);
@@ -412,7 +414,7 @@ function itemEditor(item, status = 'considering') {
     const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
     if (it.photo) draw(await DB.url(it.cutout || it.photo));
     const look = async (blob, isNew, light) => {
-      const help = $('#pickhelp', el), nm = $('#nm', el); help.textContent = 'The app is looking at the photo…';
+      const help = $('#pickhelp', el), nm = $('#nm', el); help.innerHTML = busy('The app is looking at the photo… (up to a minute the first time)');
       try {
         const r = await analyzePhoto(blob, nm.dataset.auto ? '' : nm.value.trim());
         if (!r.found) { help.textContent = 'The app could not see a piece of clothing or jewellery on the photo.'; return; }
@@ -423,10 +425,11 @@ function itemEditor(item, status = 'considering') {
         if (/^#[0-9a-f]{6}$/i.test(r.hex)) { $('#hx', el).value = r.hex.toLowerCase(); hasColor = true; it.colourName = String(r.colour || '').trim().toLowerCase(); }
         it.mix = Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)); it.why = r.why || '';
         readout(); upd();
-        help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
+        help.innerHTML = busy('Read. Now removing the background…');
         clientLog('cut start, outline points ' + (r.outline || []).length);
         const timeout = ms => new Promise(res => setTimeout(() => { clientLog('cut: magic touch timed out'); res(null); }, ms));
         let c = await Promise.race([cutAt(blob, r.point, r.box), timeout(20000)]); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; draw(URL.createObjectURL(c)); clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
+        help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
       } catch (err) {
         help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
@@ -617,11 +620,36 @@ function outfitsView() {
   const os = outfits(), canSuggest = owned().filter(i => i.essence || i.fabricEss).length >= 2;
   return `<p class="mute">Put outfits together from your own clothes. Each one gets a full analysis: how many percent of each essence it holds, compared with your blend.</p>
   <label class="row" style="min-height:40px;font-size:14px"><input type="checkbox" id="own" ${st.ownOnly ? 'checked' : ''} style="width:22px;height:22px"> Only pieces I own</label>
+  <div class="card"><p style="margin-top:0"><b>Check an outfit from a photo</b></p><p class="mute" style="font-size:13px">Take a mirror photo of what you are wearing, or choose one. The app tells you what works for you and what does not. The photo is sent to Claude to be looked at and is not stored.</p>
+  <label class="btn small">Check an outfit photo<input type="file" accept="image/*" id="ofph" hidden></label></div>
   <p><button class="btn ghost small" id="sugg" ${canSuggest ? '' : 'disabled'}>Suggest outfits from my clothes</button></p><div id="sugbox"></div>
   ${os.length ? os.map(o => { const items = o.items.map(id => st.items.find(i => i.id === id)).filter(Boolean); return `<div class="card"><div class="row between"><h3 style="margin:0">${esc(o.name)}</h3><small>${items.length} pieces</small></div>
     <div class="othumbs">${items.map(thumb).join('')}</div>${mixBar(EN.outfitMix(items), true)}<details><summary>Full analysis</summary>${analysisHtml(items)}</details>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-eo="${o.id}">Edit</button><button class="btn small ghost" data-try="${o.id}">Try on AI-me</button><button class="btn small ghost" data-do="${o.id}">Delete</button></div></div>`; }).join('')
     : '<div class="empty"><p>No outfits yet.</p><p>Tap New outfit, or let the app suggest some from your clothes.</p></div>'}`;
+}
+async function outfitPhoto(f) {
+  const url = URL.createObjectURL(f);
+  sheet(`<h2 style="margin-top:0">Your outfit</h2><img src="${url}" alt="Your outfit" style="display:block;max-width:100%;max-height:420px;border-radius:12px;margin:0 auto 10px"><div id="ofres"><p class="mute">${busy('The app is looking at the outfit… (up to a minute the first time)')}</p></div><button class="btn ghost wide" data-close>Close</button>`, async el => {
+    const box = $('#ofres', el);
+    try {
+      const bm = await createImageBitmap(await shrink(f, 1400)), k = Math.min(1, 1200 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
+      const p = st.me, profile = { name: p.name, gender: p.gender, essences: p.essences, season: p.season, typedBy: p.typedBy, summary: p.summary, wishes: p.wishes, words: p.words };
+      const r = await fetch(CHAT_API + '/outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: cv.toDataURL('image/jpeg', 0.85), profile, code: localStorage.getItem('stil.chatcode') || '', device: deviceId() }) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { code: j.code });
+      if (!j.found) { box.innerHTML = '<p>The app could not see an outfit on the photo. Try a photo where the clothes are clearly visible.</p>'; return; }
+      const mix = EN.toPercents(j.mix || {}), P = p.essences || {};
+      const rows = ES().order.filter(k => (+P[k] || 0) || mix[k]);
+      const L = (t, lvl) => `<div class="vl ${lvl}">${esc(t)}</div>`;
+      box.innerHTML = `<p><b>${esc(j.summary || '')}</b></p>
+        ${(j.works || []).length ? `<p style="margin:12px 0 2px"><b>What works for you in this outfit</b></p>${j.works.map(t => L(t, 'good')).join('')}` : ''}
+        ${(j.not || []).length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this outfit</b></p>${j.not.map(t => L(t, 'bad')).join('')}` : ''}
+        ${(j.tips || []).length ? `<p style="margin:12px 0 2px"><b>To make it more you</b></p>${j.tips.map(t => L(t, 'info')).join('')}` : ''}
+        <details style="margin-top:12px"><summary>The outfit's essences compared with yours</summary>${mixBar(mix, true)}
+        <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${rows.map(k => `<tr><td><span class="dot" style="--c:${essColor(k)}"></span> ${essName(k)}</td><td>${mix[k] || 0} %</td><td>${+P[k] || 0} %</td></tr>`).join('')}</table>
+        ${(j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}</details>`;
+    } catch (err) { box.innerHTML = `<p>${esc(err.code === 'locked' ? 'Add the access code under Profile first.' : err.message)}</p>`; }
+  });
 }
 function outfitEditor(o) {
   const cur = o ? structuredClone(o) : { id: DB.uid(), pid: st.me.id, kind: 'outfit', name: '', items: [], created: Date.now() };
@@ -650,6 +678,7 @@ V.garderobeMount = v => {
   if (st.gtab === 'outfits') {
     $('#newo', v).onclick = () => outfitEditor();
     $('#own', v).onchange = e => { st.ownOnly = e.target.checked; render(); };
+    const ofph = $('#ofph', v); if (ofph) ofph.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) outfitPhoto(f); };
     $('#sugg', v).onclick = () => {
       const res = EN.suggestOutfits(owned(), st.me, 3), box = $('#sugbox', v);
       box.innerHTML = res.length ? res.map((r, i) => `<div class="card"><div class="row between"><h3 style="margin:0">Suggestion ${i + 1}</h3><span class="score">${r.an.score}<small>% match</small></span></div><div class="othumbs">${r.items.map(thumb).join('')}</div><small>${r.items.map(x => esc(x.name)).join(' + ')}</small>${mixBar(r.an.mix, true)}<button class="btn small" data-keep="${i}">Save this outfit</button></div>`).join('') : '<p class="mute">Not enough pieces with an essence set. You need at least a dress, or a top and a bottom.</p>';

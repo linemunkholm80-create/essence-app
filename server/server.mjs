@@ -159,6 +159,63 @@ async function analyze(req, res) {
 
 // ---------- /traits: Claude describes visible features on a photo of the user ----------
 // The app sends its own checklist (questions and options), so the server always matches what the user sees.
+// ---------- /outfit: Claude looks at a photo of a whole outfit and judges it against the user's profile ----------
+const OUTFIT_SYSTEM = `You are the style adviser inside the Essence app (John Kitchener's style essences + 12 colour seasons). The user shows you a photo of a whole outfit, usually worn in a mirror. Judge the outfit for THIS user.
+
+How to judge:
+- Essences decide shapes, cuts, fabrics, patterns, scale and details. Colours come ONLY from the colour season. Never mix the two.
+- Dosage: the more of an essence the user has, the more of it the outfit may hold. 50 %+: any amount. 35 %: about half the outfit. 20 %: one main piece. 15 %: the fabric of one piece. 10 %: one accessory. Under 10 %: a small detail. 0 %: avoid it.
+- Colours near the face matter most. Lower down, colours outside the palette are fine.
+- Jewellery and accessories: talk about design, metal and stones, never fabric.
+
+Write in short, plain English sentences that anyone understands. Say "You have a lot of Classic (45 %)", not "Classic is 45 % of you". Be kind and concrete: name the piece you mean ("the black blazer", "the silver hoops"). No judgement of body, weight, age or looks.`;
+
+async function outfit(req, res) {
+  res.setHeader('Content-Type', 'application/json');
+  if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end('{}'); return; }
+  let body;
+  try { body = JSON.parse(await readBody(req, 4_000_000)); } catch { res.writeHead(400).end('{"error":"Bad request"}'); return; }
+  if (!codeOk(body.code, 'outfit')) { res.writeHead(401).end(JSON.stringify({ error: 'The app needs the access code (under Profile).', code: 'locked' })); return; }
+  if (!process.env.ANTHROPIC_API_KEY) { res.writeHead(503).end('{"error":"Not set up yet (missing API key)."}'); return; }
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image || ''));
+  if (!m) { res.writeHead(400).end('{"error":"No image"}'); return; }
+  const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
+  if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
+  const p = body.profile || {}, se = (W.SEASONS || []).find(x => x.id === p.season);
+  const str = { type: 'string' }, list = d => ({ type: 'array', items: str, description: d });
+  const schema = { type: 'object', additionalProperties: false, required: ['found', 'pieces', 'mix', 'summary', 'works', 'not', 'tips'], properties: {
+    found: { type: 'boolean', description: 'false if no outfit is visible' },
+    pieces: { type: 'array', description: 'each visible piece of clothing, shoe, bag and piece of jewellery', items: { type: 'object', additionalProperties: false, required: ['name', 'essence', 'colour'], properties: {
+      name: { type: 'string', description: 'short name with colour, e.g. "black wool blazer"' }, essence: { type: 'string', enum: [...ESS, 'none'] }, colour: str } } },
+    mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'essence blend of the whole outfit, integers in steps of 5 summing to 100' },
+    summary: { type: 'string', description: 'one plain sentence: overall, how well the outfit suits this user' },
+    works: list('what works for the user in this outfit, one short sentence each, naming the piece'),
+    not: list('what does not work for the user in this outfit, one short sentence each, naming the piece; empty if nothing'),
+    tips: list('one to three concrete swaps or additions that would make it more theirs') } };
+  const prof = profileText(p, []) + (se?.avoid?.length ? `\nColours the season should avoid near the face: ${se.avoid.map(c => c.n).join(', ')}` : '') + (se?.metals ? `\nBest metals: ${(se.metals.best || []).join(', ')}` : '');
+  try {
+    const r = await client.messages.create({
+      model: MODEL, max_tokens: 4000,
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+      system: OUTFIT_SYSTEM,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+        { type: 'text', text: prof + '\n\nJudge the outfit on the photo for this user.' }
+      ] }]
+    });
+    if (r.stop_reason === 'refusal') { res.writeHead(422).end('{"error":"Could not judge this photo."}'); return; }
+    const out = JSON.parse(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+    console.log('outfit: ok', (out.pieces || []).length, 'pieces', JSON.stringify(out.mix), 'tokens', r.usage.input_tokens, r.usage.output_tokens);
+    res.writeHead(200).end(JSON.stringify(out));
+  } catch (err) {
+    let msg = 'Something went wrong. Please try again.', code = 500;
+    if (err instanceof Anthropic.AuthenticationError) msg = 'Not set up yet (missing API key).';
+    else if (err instanceof Anthropic.RateLimitError) { msg = 'Busy right now. Try again in a minute.'; code = 429; }
+    else console.error('outfit', err);
+    res.writeHead(code).end(JSON.stringify({ error: msg }));
+  }
+}
+
 const ESS_SYSTEM = `You are an experienced style consultant trained in John Kitchener's essence system. You look at photos of one person (a face photo and/or a full-body photo) and give your overall impression of their essence blend, the way a consultant reads the whole person: bone structure, proportions, scale, line (angular, straight, curved, round), contrast and the overall impression, not single features in isolation.
 
 The seven essences and what they look like physically:
@@ -230,6 +287,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/log') { try { const b = JSON.parse(await readBody(req, 5000)); console.log('client:', String(b.msg || '').slice(0, 400), '|', String(b.ua || '').slice(0, 120)); } catch (_) {} res.writeHead(204).end(); return; }
   if (req.method === 'POST' && req.url === '/analyze') { await analyze(req, res); return; }
   if (req.method === 'POST' && req.url === '/traits') { await traits(req, res); return; }
+  if (req.method === 'POST' && req.url === '/outfit') { await outfit(req, res); return; }
   if (req.method !== 'POST' || req.url !== '/chat') { res.writeHead(404).end(); return; }
   if (!ORIGINS.includes(req.headers.origin || '')) { res.writeHead(403).end(); return; }
   let body;
