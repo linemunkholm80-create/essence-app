@@ -84,6 +84,19 @@
       ? (small ? `${match} % match with you. Good choice as your ${E().list[topK].name} piece: ${E().list[topK].name} is a small part of you (${have(topK)} %), so wear only one ${E().list[topK].name} piece per outfit.` : `${match} % match with you. This is very you, so it goes with most of your outfits.`)
       : essLvl === 'warn' ? `${match} % match with you. Most of the piece is you, but the parts marked in red pull away. Think it over.` : `${match} % match with you. Too much of this piece is not you, or is more than you carry in ${kind === 'accessory' ? 'an accessory' : 'a ' + kind}.`);
     const essLabel = essLvl === 'good' && small ? `Good choice as your ${E().list[topK].name} piece` : null;
+    // How much of your essence this piece uses up for one outfit (Kitchener: accessory ~10 %, one garment ~20 %, a dress ~35 % of an outfit).
+    // Only for pieces worth keeping, and only for essences that cover at least 10 % of the piece.
+    if (essLvl !== 'bad') for (const [k, v] of Object.entries(mixAll).sort((a, b) => b[1] - a[1])) {
+      const p = have(k), info = E().list[k];
+      if (!info || !p || v < 10) continue;
+      const used = need * v / 100, frac = used / p, nm = info.name;
+      add('info', frac >= 0.9 ? `Budget: this piece uses all of your ${nm} (${p} %) for one outfit. Keep the rest of the outfit free of ${nm}.`
+        : frac >= 0.6 ? `Budget: this piece uses most of your ${nm} (about ${Math.round(used)} of your ${p} %). Add only a touch more ${nm} in the rest of the outfit.`
+        : frac >= 0.4 ? `Budget: this piece uses about half of your ${nm} (about ${Math.round(used)} of your ${p} %). There is room for one more ${nm} piece in the outfit.`
+        : frac >= 0.25 ? `Budget: this piece uses about a third of your ${nm} (about ${Math.round(used)} of your ${p} %). There is room for more ${nm} in the outfit.`
+        : `Budget: this piece uses only a little of your ${nm} (about ${Math.round(used)} of your ${p} %). There is plenty of room for more ${nm} in the outfit.`);
+      out[out.length - 1].x = true;
+    }
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Good mix: two of your essences in one piece. That is an easy way to wear both.');
