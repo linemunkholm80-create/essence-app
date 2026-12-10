@@ -169,7 +169,7 @@ How to judge:
 - Jewellery and accessories: talk about design, metal and stones, never fabric.
 - Go through EVERYTHING visible, one element at a time: each garment, shoes, bag, belt, scarf, hat, glasses, every piece of jewellery (earrings, necklace, rings, bracelets, watch, brooch), the hairstyle (cut, length, volume, texture, how it is worn), makeup if visible (eyes, lips, overall), nails if visible. For each, say which essence it expresses and whether it works for this user (essences decide shape, cut, fabric, design, scale; the season decides colour, especially near the face).
 
-Write in short, plain English sentences that anyone understands. Say "You have a lot of Classic (45 %)", not "Classic is 45 % of you". Be kind and concrete: name the piece you mean ("the black blazer", "the silver hoops"). No judgement of body, weight, age or looks.`;
+Write like you talk to a friend: short, everyday English sentences that anyone understands, max about 20 words each. No style jargon (avoid words like "yang", "silhouette line", "visual weight", "harmony", "expression"); if you must use a style word, explain it in a few words. Every comment says plainly what it is, whether it suits the user, and what to do instead if not. Say "You have a lot of Classic (45 %)", not "Classic is 45 % of you". Be kind and concrete: name the piece you mean ("the black blazer", "the silver hoops"). No judgement of body, weight, age or looks.`;
 
 async function outfit(req, res) {
   res.setHeader('Content-Type', 'application/json');
