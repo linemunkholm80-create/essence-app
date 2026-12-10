@@ -115,11 +115,11 @@ window.ESSENCES = {
     },
     angelic: {
       name: 'Angelic', color: '#C9D6E3',
-      core: 'Ethereal and otherworldly. The delicate, mystical and floating.',
+      core: 'Ethereal and otherworldly. The delicate, mystical and floating. Timeless and dreamlike, like legends and fairy tales, not a real historical period: Victorian detail is Youthful, Romantic or Classic, not Angelic.',
       shapes: 'Long, cascading shapes and elongated patterns.',
       fabrics: 'Very fine, fragile-looking, often sheer fabrics.',
       prints: 'Organic, ambiguous patterns.',
-      accessories: 'Light, mystical jewellery.',
+      accessories: 'Light, mystical jewellery: very fine chains, moon, star or water motifs.',
       words: ['ethereal', 'mystical', 'mythical', 'celestial', 'floating'],
       physical: 'Ethereal impression, pale with low contrast, oval face, long bone structure, often very tall.',
       avoidIf0: 'Avoid the fragile and sheer.',
