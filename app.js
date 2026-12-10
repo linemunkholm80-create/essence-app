@@ -102,16 +102,16 @@ V.hjem = () => {
   const p = st.me, se = EN.season(p.season), f = EN.formula(p), av = EN.avoids(p);
   return `<section class="hero"><h1>${esc(p.name)}</h1><p class="mute">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>${ribbon(p.essences)}</section>
   ${p.summary ? `<p><b>The style I am going for:</b> <i>${esc(p.summary)}</i></p>` : ''}
-  <div class="row" style="margin:14px 0"><button class="btn" id="vurder">Assess a piece</button><label class="btn">Assess an outfit<input type="file" accept="image/*" id="hofph" hidden></label><button class="btn ghost" data-go="find">Find clothes</button></div>
+  <div class="acts"><button class="btn" id="vurder">Assess a piece</button><label class="btn">Assess an outfit<input type="file" accept="image/*" id="hofph" hidden></label></div>
   <h2>Your formula</h2>
   <div class="card">${f.map(x => `<div class="dose" style="--c:${essColor(x.k)}"><b class="pct">${x.p}</b><div><b>${x.info.name} · ${x.dose.label}</b><br><small>${esc(x.dose.text)}</small><details class="av"><summary><small>Wear it as cut, fabric or pattern</small></summary><p><b>Cut:</b> ${esc(x.info.shapes)}</p><p><b>Fabric:</b> ${esc(x.info.fabrics)}</p><p><b>Pattern:</b> ${esc(x.info.prints)}</p><p><b>Accessories:</b> ${esc(x.info.accessories)}</p></details></div></div>`).join('')}</div>
   <p class="mute">An essence does not have to be a whole garment. It can live only in the cut or only in the fabric, so one piece can carry two essences at once.</p>
   <p class="mute">Can you point to your biggest essences in the outfit, and is the rest calm? The percentages are a guide, not a rule.</p>
-  ${avoidGuide(p, se, av, f)}
   <h2>Your colours</h2>
   ${se ? `<div class="card"><p>${esc(se.intro)}</p>${paletteStrip(se)}<p style="margin-top:10px"><button class="btn small ghost" id="farver">Open colour chart</button></p>
   <p><b>Black and white:</b> ${esc(se.black || '')}</p></div>` : '<p class="mute">Choose a colour season in your profile.</p>'}
-  ${blendTension(p, se)}`;
+  ${blendTension(p, se)}
+  ${avoidGuide(p, se, av, f)}`;
 };
 function avoidGuide(p, se, av, f) {
   const A = window.ESSENCE_AVOID || {}, rows = [['shapes', 'Shapes'], ['fabrics', 'Fabrics'], ['prints', 'Prints'], ['accessories', 'Accessories']];
@@ -120,12 +120,11 @@ function avoidGuide(p, se, av, f) {
     <p class="mute">Typical pieces to pass on:</p><div class="links">${A[x.k].none.examples.map(e => `<span class="tag" style="--c:var(--bad)">${esc(e)}</span>`).join('')}</div></details>`).join('');
   const low = f.filter(x => x.p < 20 && A[x.k]).map(x => `<p><b>${x.info.name} ${x.p} %:</b> ${esc(A[x.k].overdo)}</p>`).join('');
   const high = f.filter(x => x.p >= 50).map(x => `<p><b>${x.info.name} ${x.p} %:</b> You can wear it head to toe, but balance it with accessories from your other essences so it does not tip into a caricature.</p>`).join('');
-  const sw = c => `<div class="sug"><span class="sw" style="--c:${esc(c.h)}"></span><div><b>${esc(c.n)}</b><br><small>${esc(c.why || '')}</small></div></div>`;
+  const sw = c => `<div class="avc"><span class="sw" style="--c:${esc(c.h)}"></span><b>${esc(c.n)}</b><small>${esc(c.why || '')}</small></div>`;
   return `<h2>What to avoid</h2>
   ${none ? `<div class="card"><h3>Essences that are not you</h3><p class="mute">Tap one to see what to steer clear of.</p>${none}</div>` : ''}
   ${low || high ? `<div class="card"><h3>Easy to overdo</h3>${low}${high}</div>` : ''}
-  ${se ? `<div class="card"><h3>Colours to avoid near your face</h3><p class="mute">Fine lower down on the body (trousers, shoes, bags), but not at the neckline.</p>${(se.avoid || []).map(sw).join('')}
-    ${se.metals?.avoid?.length ? `<p style="margin-top:10px"><b>Metals:</b> avoid ${esc(se.metals.avoid.join(', '))}.</p>` : ''}
+  ${se ? `<div class="card"><h3>Colours to avoid near your face</h3><p class="mute">Fine lower down on the body (trousers, shoes, bags), but not at the neckline.</p><div class="avgrid">${(se.avoid || []).map(sw).join('')}</div>
     ${se.makeup?.avoid && !isMan() ? `<p><b>Make-up:</b> ${esc(se.makeup.avoid)}</p>` : ''}</div>` : ''}
   <div class="card"><h3>Always</h3>${(window.GENERAL_AVOID || []).map(t => `<div class="vl bad">${esc(t)}</div>`).join('')}</div>`;
 }
@@ -319,17 +318,16 @@ function seasonQuiz(p, isNew) {
 V.profil = () => {
   const p = st.me;
   return `<h1>${esc(p.name || 'Profile')}</h1><p><button class="btn wide" id="ed2">Edit my profile</button></p><p class="mute" style="font-size:13px;margin-top:-4px">Name, women or men, essences and percentages, colour season, styles I love, pieces and fabrics, and the style I want to go for.</p><div class="card">${ribbon(p.essences)}<p class="mute" style="margin-top:8px">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>
-  <div class="row"><button class="btn small ghost" id="ed">Edit</button><button class="btn small ghost" id="eq">Take the essence quiz</button><button class="btn small ghost" id="trc">Check my features</button><button class="btn small ghost" id="sq">Take the season quiz</button></div></div>
+  <div class="acts"><button class="btn small ghost" id="trc">Check my features</button><button class="btn small ghost" id="eq">Essence quiz</button><button class="btn small ghost" id="sq">Season quiz</button></div></div>
   ${p.typedBy === 'selv' ? '<div class="warnbox">Your essences come from self-testing, so they are suggestions, not a typing. The only reliable way to know them is to be typed by John Kitchener or another trained essence consultant.</div>' : ''}
   ${p.typedBy !== 'selv' ? '<p class="mute">You were typed by a professional. If you take the essence quiz, the app learns from your typing and gets better at typing others.</p>' : ''}
-  <h2>Style chat</h2><div class="card"><label class="f" for="pcode" style="margin-top:0">Access code</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input type="text" id="pcode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(localStorage.getItem('stil.chatcode') || '')}"><button class="btn small" id="pcsave">Save</button></div><p class="mute" style="font-size:13px">The same code you chose in Render. It lets the app read your photos and use the chat.</p></div>
+  <h2>Style chat</h2><div class="card"><label class="f" for="pcode" style="margin-top:0">Access code</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input type="text" id="pcode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(localStorage.getItem('stil.chatcode') || '')}"><button class="btn small" id="pcsave">Save</button></div><p class="mute" style="font-size:13px">The code you were given with the app. It lets the app read your photos and use the chat.</p></div>
   <h2>Full-length photo for AI-me</h2><div class="card"><p class="mute">Stand straight, whole body in frame, plain background and close-fitting clothes.</p><div class="row"><label class="btn small">Choose photo<input type="file" accept="image/*" id="bodyIn" hidden></label>${p.body ? '<span class="mute">Photo saved</span>' : ''}</div></div>
   <h2>Profiles on this phone</h2><div class="card">${st.profiles.map(x => `<div class="row between" style="padding:6px 0"><span>${esc(x.name)}${x.id === p.id ? ' <small>(active)</small>' : ''}</span>${x.id === p.id ? '' : `<button class="btn small ghost" data-sw="${x.id}">Switch</button>`}</div>`).join('')}
   <button class="btn small ghost" id="newp" style="margin-top:8px">New profile</button></div>
   <h2>Backup</h2><div class="card"><div class="row"><button class="btn small ghost" id="exp">Save backup</button><label class="btn small ghost">Restore backup<input type="file" accept="application/json" id="imp" hidden></label></div><p class="mute">The backup includes profiles, wardrobe and looks. Photos are not included.</p></div>`;
 };
 V.profilMount = v => {
-  $('#ed', v).onclick = () => profileForm(structuredClone(st.me), false);
   $('#ed2', v).onclick = () => profileForm(structuredClone(st.me), false);
   $('#pcode', v).oninput = e => localStorage.setItem('stil.chatcode', e.target.value.trim());
   $('#pcsave', v).onclick = () => { localStorage.setItem('stil.chatcode', $('#pcode', v).value.trim()); $('#pcode', v).blur(); toast('Code saved'); };
@@ -387,7 +385,7 @@ function itemEditor(item, status = 'considering') {
   const it = item ? structuredClone(item) : { id: DB.uid(), pid: st.me.id, name: '', cat: 'Overdel', essence: '', hex: '', place: 'ansigt', details: 0, flags: {}, price: '', status, note: '', created: Date.now() };
   let photoBlob = null, pendingCut = null;
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
-  <div class="pick" id="pick">${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
+  <div class="pick" id="pick" ${it.photo ? '' : 'hidden'}>${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
   <label class="f" for="nm">What is it? <small class="mute">(filled in from the photo)</small></label><input type="text" id="nm" value="${esc(it.name)}" placeholder="Filled in by the app, or type e.g. velvet wrap blouse">
   <p class="mute" id="pwhint" style="font-size:13px;margin:4px 0 0">Just take or choose a photo: the app reads the piece, the colour and the essences itself. Only type here if you have no photo, or to correct what it read.</p>
@@ -410,7 +408,7 @@ function itemEditor(item, status = 'considering') {
     const cv = $('#cv', el), ctx = cv.getContext('2d', { willReadFrequently: true });
     $('#stt', el).addEventListener('change', e => { $('#buyf', el).hidden = ['own', 'bought'].includes(e.target.value); });
     let hasColor = !!it.hex;
-    const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
+    const draw = async src => { const img = new Image(); img.src = src; await img.decode(); const k = Math.min(1, 900 / img.width); cv.width = img.width * k; cv.height = img.height * k; ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.hidden = false; $('#pick', el).hidden = false; $('#pickhelp', el).textContent = 'Tap the fabric to read its colour'; };
     if (it.photo) draw(await DB.url(it.cutout || it.photo));
     const look = async (blob, isNew, light) => {
       const help = $('#pickhelp', el), nm = $('#nm', el); help.innerHTML = busy('The app is looking at the photo… (up to a minute the first time)');
@@ -505,7 +503,7 @@ V.find = () => {
   if (st.find.tab === 'acc') return `<h1>Accessories</h1>${seg}${accView()}`;
   if (st.find.tab === 'jewel') return `<h1>Jewellery</h1>${seg}${jewelView()}`;
   if (st.find.tab === 'words') return `<h1>Style words</h1>${seg}${wordsView()}`;
-  return seg.replace('<div class="chips">', '<div class="chips" style="margin-bottom:-6px">') + findClothes();
+  return `<h1>Find clothes</h1>${seg}` + findClothes();
 };
 function accView() {
   const A = window.ACCESSORIES || {}, secs = (window.ACC_SECTIONS || {})[isMan() ? 'm' : 'w'] || [], cur = secs.find(x => x[0] === st.find.acc) ? st.find.acc : secs[0]?.[0];
@@ -559,7 +557,7 @@ function myShops() { try { return JSON.parse(localStorage.getItem('stil.shops') 
 function findClothes() {
   const f = st.find, mine = EN.formula(st.me);
   const list = EN.suggestions(st.me, { cat: f.cat, ess: f.ess, n: 14 }), mx = f.ess ? [] : EN.mixes(st.me, { cat: f.cat });
-  return `<h1>Find clothes</h1><p class="mute">These are not specific products, but ideas for what to look for. Each idea is a piece that suits you: the colour comes from ${esc(EN.season(st.me.season)?.name || 'your colour season')}, the cut and fabric from your essences. Tap a shop under Shop the style to see real pieces like it, new or second hand.</p>
+  return `<p class="mute">These are not specific products, but ideas for what to look for. Each idea is a piece that suits you: the colour comes from ${esc(EN.season(st.me.season)?.name || 'your colour season')}, the cut and fabric from your essences. Tap a shop under Shop the style to see real pieces like it, new or second hand.</p>
   <details class="why"><summary>My shops</summary><p class="mute">Choose by budget, or pick exact shops. Picked shops win over budget.</p><div class="chips">${[['l', 'Low budget'], ['m', 'Medium'], ['h', 'High']].map(([k, t]) => `<button class="chip${myBudget().includes(k) ? ' on' : ''}" data-bud="${k}">${t}</button>`).join('')}</div><div class="chips" style="flex-wrap:wrap">${EN.shopLinks('', true).map(([n]) => `<button class="chip${myShops().includes(n) ? ' on' : ''}" data-shop="${esc(n)}">${esc(n)}</button>`).join('')}</div></details>
   <div class="card"><label class="f" for="q" style="margin-top:0">Search for anything</label><input type="text" id="q" placeholder="E.g. champagne velvet blouse"><p class="mute" style="margin:6px 0 0;font-size:13px">Write what you are looking for, and the shop links appear below.</p><div class="links shop" id="ql"></div></div>
   <h2>Ideas for you</h2>
