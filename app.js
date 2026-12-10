@@ -459,7 +459,7 @@ function itemEditor(item, status = 'considering') {
       const se = EN.season(st.me.season);
       if (it.hex) { const n = se ? EN.nearest(it.hex, EN.allColors(se)) : {}; $('#hxn', el).innerHTML = `<b style="color:var(--ink);font-size:15px">${esc(cap(it.colourName || colourWord(it.hex)))}</b>${n.c && n.d < 12 ? '<br>In your palette' : ''}`; }
       const v = EN.verdict(it, st.me), im = EN.itemMix(it);
-      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${partsHtml(it.parts)}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${(() => { const L = l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`, yes = v.lines.filter(l => ['good', 'ok'].includes(l.lvl) && !l.no), no = v.lines.filter(l => ['bad', 'warn'].includes(l.lvl) || l.no), info = v.lines.filter(l => l.lvl === 'info');
+      $('#vd', el).innerHTML = v.lines.length ? `<div class="verdict ${v.overall}"><h3>${v.label}</h3>${v.match != null ? `<p style="margin:-4px 0 8px;font-weight:600">${v.match} % match with you</p>` : ''}${Object.keys(im).length ? '<b>The piece reads as:</b> ' + mixBar(im, true) : ''}${partsHtml(it, v)}${it.why ? `<div class="vl info">${esc(it.why)}</div>` : ''}${(() => { const L = l => `<div class="vl ${l.lvl}">${esc(l.t)}</div>`, yes = v.lines.filter(l => ['good', 'ok'].includes(l.lvl) && !l.no), no = v.lines.filter(l => ['bad', 'warn'].includes(l.lvl) || l.no), info = v.lines.filter(l => l.lvl === 'info');
         return `${yes.length ? `<p style="margin:12px 0 2px"><b>What works for you in this piece</b></p>${yes.map(L).join('')}` : ''}${no.length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this piece</b></p>${no.map(L).join('')}` : ''}${info.length ? `<div style="margin-top:12px">${info.map(L).join('')}</div>` : ''}`; })()}</div>` : '';
     };
     const touched = new Set(item?.manual || []);
@@ -625,9 +625,23 @@ function photoLookSheet(l) {
 }
 const owned = () => st.items.filter(i => !st.ownOnly || i.status === 'own' || i.status === 'bought');
 // how the piece's blend was worked out: each part's share of the surface and its essence
-function partsHtml(parts) {
-  if (!Array.isArray(parts) || parts.length < 2) return '';
-  return `<details class="parts"><summary>How this is worked out</summary><p class="mute" style="font-size:13px;margin:6px 0">Each part counts by how much of the piece it covers.</p>${parts.map(x => `<div class="prow"><span>${esc(cap(x.what))}</span><span class="mute">${x.area} %</span><span><span class="dot" style="--c:${essColor(x.essence)}"></span> ${essName(x.essence)}</span></div>`).join('')}</details>`;
+function partsHtml(item, v) {
+  // a plain explanation of the match: each part, its share of the piece, its essence, and how much it counts for you
+  const P = st.me?.essences || {}, need = item.cat && ['Smykke', 'Taske', 'Tilbehør', 'Sko'].includes(item.cat) ? 10 : item.cat === 'Kjole' ? 35 : 20;
+  const kind = need === 10 ? 'an accessory' : need === 35 ? 'a dress' : 'a garment';
+  const rows = Array.isArray(item.parts) && item.parts.length ? item.parts : Object.entries(EN.itemMix(item)).map(([k, a]) => ({ what: 'the whole piece', area: a, essence: k }));
+  if (!rows.length || v?.match == null) return '';
+  const cnt = k => { const p = +P[k] || 0; return p >= need ? 'counts fully' : p === 0 ? 'counts 0' : `counts ${Math.round(p / need * 100)} %`; };
+  return `<details class="parts"><summary>How the match is worked out (${v.match} %)</summary>
+  <p style="font-size:13.5px;margin:8px 0 4px">Each part of the piece counts by how much of the piece it covers. Then the app asks: <b>do you have enough of that essence to wear it in ${kind}?</b></p>
+  <ul style="font-size:13.5px;margin:4px 0 8px;padding-left:18px">
+    <li>${kind.charAt(0).toUpperCase() + kind.slice(1)} needs about <b>${need} %</b> of an essence (John Kitchener's amounts: accessory 10 %, one garment 20 %, a dress 35 %).</li>
+    <li>If you have that much or more, the part counts fully.</li>
+    <li>If you have less, it counts partly. If you do not have the essence at all, it counts 0.</li>
+  </ul>
+  ${rows.map(x => `<div class="prow"><span>${esc(cap(x.what))} · ${x.area} %</span><span><span class="dot" style="--c:${essColor(x.essence)}"></span> ${essName(x.essence)} <small class="mute">(you ${+P[x.essence] || 0} %)</small></span><span class="${(+P[x.essence] || 0) >= need ? '' : 'mute'}">${cnt(x.essence)}</span></div>`).join('')}
+  <p style="font-size:13.5px;margin:8px 0 0">Added up, the piece is <b>${v.match} % match</b> with you. <b>90 % or more:</b> good choice. <b>80-89 %:</b> think it over. <b>Under 80 %:</b> probably not for you.</p>
+  <p class="mute" style="font-size:12.5px;margin:6px 0 0">A piece in one of your small essences (under 20 %) can still be a good choice as an accessory. Then it is "your Natural piece", for example, and should be the only one like it in the outfit.</p></details>`;
 }
 // small stacked bar + labels showing essence percentages
 function mixBar(m, big) {

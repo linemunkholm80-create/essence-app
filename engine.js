@@ -43,34 +43,47 @@
     if (p >= 10) return `You only have a little ${n} (${p} %). A whole piece in this style can be too much, it works best as an accessory.`;
     return `You only have a touch of ${n} (${p} %). A whole piece in this style is too much, keep it to a small detail.`;
   }
+  // how much of an essence you need to wear a whole piece of this kind in it (Kitchener: accessory 10-15 %, one garment 20-30 %, half the body 35-45 %)
+  function needFor(cat) { return ['Smykke', 'Taske', 'Tilbehør', 'Sko'].includes(cat) ? 10 : cat === 'Kjole' ? 35 : 20; }
+  function needKind(cat) { return ['Smykke', 'Taske', 'Tilbehør', 'Sko'].includes(cat) ? 'accessory' : cat === 'Kjole' ? 'dress' : 'garment'; }
   function verdict(item, profile) {
     const out = [], se = season(profile.season);
     const add = (lvl, t, no) => out.push({ lvl, t, no: !!no });   // no = goes under "what does not work" even if mild
     // An essence can sit in the whole piece, only in the cut, only in the fabric or only in the pattern.
     const PW = partWords(item.cat), parts = [['essence', PW.cut], ['fabricEss', PW.fabric], ['printEss', PW.pattern]].filter(([f]) => item[f]);
     const seen = new Set();
-    for (const [f, role] of parts) {
-      const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
-      if (p === 0) continue;
-      if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`, p < 15 && role === PW.cut);
-      seen.add(k);
-    }
-    // Essences you do not have, measured by how much of the piece they cover.
-    // Each one always gets a red line (x = does not decide the overall verdict) with a reminder for the rest of the outfit;
-    // the overall verdict follows the thresholds: under 10 % fine, 10-19 % think it over, 20 %+ or the piece's main essence = probably not.
-    const mixAll = itemMix(item), notYou = Object.entries(mixAll).filter(([k, v]) => v > 0 && !(+profile.essences?.[k]));
-    const notShare = notYou.reduce((a, [, v]) => a + v, 0), topK = Object.entries(mixAll).sort((a, b) => b[1] - a[1])[0]?.[0];
-    const essLvl = !notYou.length ? 'good' : (notShare >= 20 || notYou.some(([k]) => k === topK)) ? 'bad' : notShare >= 10 ? 'warn' : 'good';
+    // THE FORMULA (Kitchener's amounts): each part of the piece counts by how much of the piece it covers, times how much
+    // of its essence you have compared with what this kind of piece needs: accessory 10 %, garment 20 %, dress 35 %.
+    // Enough = counts fully, less = counts partly, none = counts 0. The sum is the piece's match with you.
+    const need = needFor(item.cat), mixAll = itemMix(item), have = k => +profile.essences?.[k] || 0;
+    const val = k => Math.min(1, have(k) / need);
+    const match = Math.round(Object.entries(mixAll).reduce((a, [k, v]) => a + v * val(k), 0));
+    const essLvl = !Object.keys(mixAll).length ? 'good' : match >= 90 ? 'good' : match >= 80 ? 'warn' : 'bad';
+    const topK = Object.entries(mixAll).sort((a, b) => b[1] - a[1])[0]?.[0];
     const plist = Array.isArray(item.parts) ? item.parts : [];
     const capf = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
-    for (const [k, v] of notYou) {
-      const info = E().list[k], ps = plist.filter(x => x.essence === k);
-      const what = ps.length ? ps.map(x => `${capf(x.what)} (${x.area} % of the piece)`).join(', ') : `${capf(parts.filter(([f]) => item[f] === k).map(([, r]) => r).join(' and ') || 'Part of it')} (${v} % of the piece)`;
-      add('bad', `${what}: ${info.name}, which is not one of your essences. Keep it in mind when you put the rest of the outfit together: let the other pieces carry your own essences, with no more ${info.name}.${v >= 10 ? ' ' + info.avoidIf0 : ''}`, true);
-      out[out.length - 1].x = true;
-      seen.add(k);
+    const kind = needKind(item.cat);
+    const whatOf = (k, v) => { const ps = plist.filter(x => x.essence === k); return ps.length ? ps.map(x => `${capf(x.what)} (${x.area} % of the piece)`).join(', ') : (v >= 100 ? 'The whole piece' : `${capf(parts.filter(([f]) => item[f] === k).map(([, r]) => r).join(' and ') || 'Part of it')} (${v} % of the piece)`); };
+    for (const [k, v] of Object.entries(mixAll).sort((a, b) => b[1] - a[1])) {
+      const info = E().list[k], p = have(k);
+      if (!info || v <= 0) continue;
+      if (p === 0) {
+        // not one of your essences: always a red dot and a reminder for the outfit
+        add('bad', `${whatOf(k, v)}: ${info.name}, which is not one of your essences. Keep it in mind when you put the rest of the outfit together: let the other pieces carry your own essences, with no more ${info.name}.${v >= 10 ? ' ' + info.avoidIf0 : ''}`, true);
+      } else if (p < need) {
+        // one of your essences, but you have less than this kind of piece needs
+        add('bad', `${whatOf(k, v)}: ${info.name}. You have ${p} % ${info.name}, and a whole ${kind} in it needs about ${need} %, so this part counts only ${Math.round(p / need * 100)} %. ${p >= 20 ? `Your ${info.name} fits better in a single garment: a top, a jacket or a skirt.` : p >= 10 ? `Your ${info.name} fits better in an accessory: a bag, a belt or a scarf.` : `Keep ${info.name} to a small detail.`}`, true);
+      } else {
+        add('good', `${whatOf(k, v)}: ${info.name}. ${p < 20 ? `You have ${p} % ${info.name}, which is just right for ${kind === 'accessory' ? 'an accessory' : 'this'}.` : howMuch(info.name, p)}`);
+      }
+      out[out.length - 1].x = true; seen.add(k);
     }
-    if (notYou.length) add(essLvl === 'good' ? 'ok' : essLvl, `${100 - notShare} % of this piece is in your essences${essLvl === 'good' ? ', so the part that is not you is a small detail.' : essLvl === 'warn' ? '. The part that is not you is clearly visible.' : notShare >= 20 ? '. The part that is not you is too big a share of the piece.' : ', but the main look of the piece is not you.'}`);
+    // the match and what kind of "good" this is
+    const small = topK && have(topK) > 0 && have(topK) < 20 && have(topK) >= need;
+    if (Object.keys(mixAll).length) add(essLvl === 'good' ? 'good' : essLvl, essLvl === 'good'
+      ? (small ? `${match} % match with you. Good choice as your ${E().list[topK].name} piece: ${E().list[topK].name} is a small part of you (${have(topK)} %), so wear only one ${E().list[topK].name} piece per outfit.` : `${match} % match with you. This is very you, so it goes with most of your outfits.`)
+      : essLvl === 'warn' ? `${match} % match with you. Most of the piece is you, but the parts marked in red pull away. Think it over.` : `${match} % match with you. Too much of this piece is not you, or is more than you carry in a ${kind}.`);
+    const essLabel = essLvl === 'good' && small ? `Good choice as your ${E().list[topK].name} piece` : null;
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Good mix: two of your essences in one piece. That is an easy way to wear both.');
@@ -89,7 +102,7 @@
       if (face && se.value > 0.3 && L < 28 && !out.some(o => o.lvl === 'bad' && o.t.startsWith('The colour'))) add('warn', `Very dark colours near the face are hard for your season (${se.name}). An open neckline and light jewellery help. ${se.black || ''}`);
     }
     const cnt = out.filter(o => !o.x), worst = essLvl === 'bad' || cnt.some(o => o.lvl === 'bad') ? 'bad' : essLvl === 'warn' || cnt.some(o => o.lvl === 'warn') ? 'warn' : 'good';
-    return { lines: out, overall: worst, label: { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
+    return { lines: out, overall: worst, match: Object.keys(mixAll).length ? match : null, label: worst === 'good' && essLabel ? essLabel : { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
   }
 
   // ---------- outfit slots from percentages ----------
