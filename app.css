@@ -183,3 +183,6 @@ details#adj summary{min-height:40px;font-weight:600;font-size:14px;color:var(--a
 .links.shop:not(:empty)::before{content:'Shop';flex:none;flex-basis:auto;align-self:center;margin:0 2px 0 0}
 .score{text-align:right;white-space:nowrap}
 .acts > :first-child:nth-last-child(3){grid-column:1/-1}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
+#nmwrap[hidden]{display:none}
+#rest[hidden]{display:none}

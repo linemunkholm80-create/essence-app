@@ -387,9 +387,10 @@ function itemEditor(item, status = 'considering') {
   sheet(`<h2 style="margin-top:0">${item ? 'Edit' : 'Assess a piece'}</h2>
   <div class="pick" id="pick" ${it.photo ? '' : 'hidden'}>${it.photo ? `<img data-blob="${esc(it.photo)}" alt="" style="display:none">` : ''}<canvas id="cv" width="10" height="10" hidden></canvas></div>
   <div class="row" style="margin:8px 0"><label class="btn small ghost">${it.photo ? 'Change photo' : 'Take or choose a photo'}<input type="file" accept="image/*" id="ph" hidden></label>${it.photo ? '<button class="btn small ghost" id="rd">Read the photo again</button>' : ''}<small id="pickhelp" class="mute">${it.photo ? 'Tap the fabric to read its colour' : ''}</small></div>
-  <label class="f" for="nm">What is it? <small class="mute">(filled in from the photo)</small></label><input type="text" id="nm" value="${esc(it.name)}" placeholder="Filled in by the app, or type e.g. velvet wrap blouse">
-  <p class="mute" id="pwhint" style="font-size:13px;margin:4px 0 0">Just take or choose a photo: the app reads the piece, the colour and the essences itself. Only type here if you have no photo, or to correct what it read.</p>
-  <div id="read" class="readout"></div>
+  ${it.name ? '' : '<p class="mute" id="nmask" style="font-size:13px;margin:4px 0 0">Just take or choose a photo: the app reads the piece, the colour and the essences itself. <button class="linkbtn" id="nmshow">No photo? Describe it instead</button></p>'}
+  <div id="nmwrap" ${it.name ? '' : 'hidden'}><label class="f" for="nm">Name</label><input type="text" id="nm" value="${esc(it.name)}" placeholder="E.g. velvet wrap blouse, tailored wool coat">
+  <p class="mute" id="pwhint" style="font-size:13px;margin:4px 0 0"></p></div>
+  <div id="rest" ${item ? '' : 'hidden'}><div id="read" class="readout"></div>
   <details id="adj"><summary>Adjust what the app read</summary>
   <div class="grid2"><div><label class="f" for="ct">Type</label><select id="ct">${cats().map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catLabel(c)}</option>`).join('')}</select></div>
   <div><label class="f" for="pl">Placement</label><select id="pl">${[['ansigt', 'Near the face'], ['krop', 'Lower down'], ['tilbehør', 'Accessory']].map(([k, t]) => `<option value="${k}"${it.place === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
@@ -403,7 +404,7 @@ function itemEditor(item, status = 'considering') {
   <label class="f" for="stt">Status</label><select id="stt">${STATUS.map(s => `<option value="${s}"${s === it.status ? ' selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
   <div id="buyf" ${['own', 'bought'].includes(it.status) ? 'hidden' : ''}><label class="f" for="pr">Price</label><input type="text" id="pr" inputmode="decimal" value="${esc(it.price)}">
   <label class="f" for="nt">Note or link</label><textarea id="nt">${esc(it.note)}</textarea></div>
-  <p><button class="btn wide" id="sv">Save to wardrobe</button></p>
+  <p><button class="btn wide" id="sv">Save to wardrobe</button></p></div>
   <div class="row between">${item ? '<button class="btn small ghost" id="dl" style="color:var(--bad);border-color:var(--bad)">Delete</button>' : '<span></span>'}<button class="btn small ghost" data-close>Close</button></div>`, async el => {
     const cv = $('#cv', el), ctx = cv.getContext('2d', { willReadFrequently: true });
     $('#stt', el).addEventListener('change', e => { $('#buyf', el).hidden = ['own', 'bought'].includes(e.target.value); });
@@ -415,7 +416,8 @@ function itemEditor(item, status = 'considering') {
       try {
         const r = await analyzePhoto(blob, nm.dataset.auto ? '' : nm.value.trim());
         if (!r.found) { help.textContent = 'The app could not see a piece of clothing or jewellery on the photo.'; return; }
-        if (!light && (!nm.value.trim() || nm.dataset.auto || !isNew)) { nm.value = r.name; nm.dataset.auto = '1'; }
+        if (!light && (!nm.value.trim() || nm.dataset.auto || !isNew)) { nm.value = cap(r.name); nm.dataset.auto = '1'; }
+        $('#nmwrap', el).hidden = false; $('#rest', el).hidden = false; $('#nmask', el)?.remove();
         const ne = x => x === 'none' ? '' : x;
         if (!light) { $('#ct', el).value = r.cat; $('#pl', el).value = r.place; $('#es', el).value = ne(r.cut); $('#ef', el).value = ne(r.fabric); $('#ep', el).value = ne(r.pattern); $('#dt', el).value = r.details || 0;
         ['ct', 'pl', 'es', 'ef', 'ep'].forEach(id => touched.add(id)); }
@@ -432,7 +434,7 @@ function itemEditor(item, status = 'considering') {
           // without the code the app can only read colour from pixels, not the essences: ask for it right here
           help.innerHTML = `<b>The app needs the access code to find the essences in the piece.</b> Without it, it can only guess the colour.<br><input type="text" id="lcode" placeholder="Access code" autocapitalize="off" autocomplete="off" style="margin:8px 0"><button class="btn small" id="lgo">Try again</button>`;
           $('#lgo', el).onclick = () => { const c = $('#lcode', el).value.trim(); if (!c) return; localStorage.setItem('stil.chatcode', c); look(blob, isNew, light); };
-        } else help.textContent = err.message + ' Write what it is above.';
+        } else { help.textContent = err.message + ' Write what it is below.'; $('#nmwrap', el).hidden = false; $('#rest', el).hidden = false; $('#nmask', el)?.remove(); }
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
         if (isNew) { pendingCut = await bestCutout(blob) || false; autoColour(); if (pendingCut) draw(URL.createObjectURL(pendingCut)); }
       }
@@ -442,6 +444,7 @@ function itemEditor(item, status = 'considering') {
     if (item && it.photo && !it.mix) (async () => { const b = await DB.blob(it.photo); await look(b, false, true); if (!it.mix) return; upd(); if (pendingCut) { it.cutout = await DB.putBlob(pendingCut); pendingCut = null; } await DB.put('items', it); await loadMine(); })();
     const rd = $('#rd', el); if (rd) rd.onclick = async () => { rd.disabled = true; const b = await DB.blob(it.photo); photoBlob = photoBlob || null; await look(b, false); if (pendingCut) { it.cutout = await DB.putBlob(pendingCut); pendingCut = null; } rd.disabled = false; };
     $('#nm', el).addEventListener('input', e => { delete e.target.dataset.auto; });
+    const nms = $('#nmshow', el); if (nms) nms.onclick = () => { $('#nmwrap', el).hidden = false; $('#rest', el).hidden = false; $('#nmask', el).remove(); $('#nm', el).focus(); };
     cv.onclick = e => {
       const r = cv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * cv.width), y = Math.round((e.clientY - r.top) / r.height * cv.height);
       const d = ctx.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data; let R = 0, G = 0, B = 0, n = 0;
@@ -466,7 +469,7 @@ function itemEditor(item, status = 'considering') {
       const part = (id, label, why) => { const v = $('#' + id, el).value; return v ? `<span class="tag" style="--c:${essColor(v)}">${label}: ${essName(v)}${why && !touched.has(id) ? ' (' + esc(why) + ')' : ''}</span>` : ''; };
       const PW = EN.partWords($('#ct', el).value), C = cap;
       $('#lb-es', el).textContent = C(PW.cut); $('#lb-ef', el).textContent = C(PW.fabric); $('#lb-ep', el).textContent = C(PW.pattern);
-      $('#pwhint', el).textContent = `Describe the ${PW.cut}, ${PW.fabric} and ${PW.pattern} in a few words. The app works out the rest.`;
+      $('#pwhint', el).textContent = photoBlob || it.photo ? '' : `Describe the ${PW.cut}, ${PW.fabric} and ${PW.pattern} in a few words. The app works out the rest.`;
       $('#pwexp', el).textContent = $('#ct', el).value === 'Smykke' ? 'An essence can sit in the whole piece, or only in the design, the material or the stones. A classic hoop in hammered gold is Classic in the design and Natural in the material.' : `An essence can sit in the whole piece, or only in the ${PW.cut}, the ${PW.fabric} or the ${PW.pattern}. A tailored blazer in velvet is Classic in the cut and Romantic in the fabric.`;
       $('#read', el).innerHTML = $('#nm', el).value.trim() ? `<div class="row" style="gap:6px;margin-top:8px"><span class="tag">${catLabel($('#ct', el).value)} · ${lab[$('#pl', el).value] || ''}</span>${part('es', C(PW.cut), g.why.cut)}${part('ef', C(PW.fabric), g.why.fabric)}${part('ep', C(PW.pattern), g.why.print)}</div>${!$('#es', el).value && !$('#ef', el).value ? `<p class="mute" style="font-size:13px;margin:6px 0 0">${esc(PW.hint)}</p>` : ''}` : '';
     };
