@@ -110,7 +110,6 @@ V.hjem = () => {
   ${avoidGuide(p, se, av, f)}
   <h2>Your colours</h2>
   ${se ? `<div class="card"><p>${esc(se.intro)}</p>${paletteStrip(se)}<p style="margin-top:10px"><button class="btn small ghost" id="farver">Open colour chart</button></p>
-  <p><b>Metal:</b> ${esc((se.metals?.best || []).join(', '))}${se.metals?.ok?.length ? ', also ' + esc(se.metals.ok.join(', ')) : ''}</p>
   <p><b>Black and white:</b> ${esc(se.black || '')}</p></div>` : '<p class="mute">Choose a colour season in your profile.</p>'}
   ${blendTension(p, se)}`;
 };
