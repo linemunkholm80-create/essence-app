@@ -125,7 +125,7 @@ function avoidGuide(p, se, av, f) {
   return `<h2>What to avoid</h2>
   ${none ? `<div class="card"><h3>Essences that are not you</h3><p class="mute">Tap one to see what to steer clear of.</p>${none}</div>` : ''}
   ${low || high ? `<div class="card"><h3>Easy to overdo</h3>${low}${high}</div>` : ''}
-  ${se ? `<div class="card"><h3>Colours near your face</h3><p class="mute">Fine lower down on the body (trousers, shoes, bags), but not at the neckline.</p>${(se.avoid || []).map(sw).join('')}
+  ${se ? `<div class="card"><h3>Colours to avoid near your face</h3><p class="mute">Fine lower down on the body (trousers, shoes, bags), but not at the neckline.</p>${(se.avoid || []).map(sw).join('')}
     ${se.metals?.avoid?.length ? `<p style="margin-top:10px"><b>Metals:</b> avoid ${esc(se.metals.avoid.join(', '))}.</p>` : ''}
     ${se.makeup?.avoid && !isMan() ? `<p><b>Make-up:</b> ${esc(se.makeup.avoid)}</p>` : ''}</div>` : ''}
   <div class="card"><h3>Always</h3>${(window.GENERAL_AVOID || []).map(t => `<div class="vl bad">${esc(t)}</div>`).join('')}</div>`;
@@ -143,7 +143,7 @@ function colorChart(se) {
   const groups = [['neutrals', 'Neutrals'], ['lights', 'Lights'], ['mids', 'Mids'], ['accents', 'Accents'], ['darks', 'Darks']];
   sheet(`<h2 style="margin-top:0">${esc(se.name)}</h2><p class="mute">For use in the shop: turn off Night Shift and True Tone and turn the brightness up. Tap a colour to show it full screen.</p>
   ${groups.map(([g, n]) => `<h3>${n}</h3><div class="swatches">${(se.palette[g] || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>`).join('')}
-  <h3>Avoid near the face</h3><div class="swatches">${(se.avoid || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>
+  <h3>Colours to avoid near your face</h3><div class="swatches">${(se.avoid || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>
   ${isMan() ? '' : `<h3>Makeup</h3><div class="swatches">${['lips', 'blush', 'eyes'].flatMap(k => se.makeup?.[k] || []).map(c => `<button class="sw" style="--c:${c.h}" data-h="${esc(c.h)}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}"></button>`).join('')}</div>
   <p class="mute">${esc(se.makeup?.avoid || '')}</p>`}<button class="btn ghost wide" data-close>Close</button>`, el => {
     el.onclick = e => { const b = e.target.closest('.sw'); if (!b) return; const d = document.createElement('div'); d.className = 'full'; d.style.background = b.dataset.h; d.innerHTML = `<h2>${esc(b.dataset.n)}</h2><p>${esc(b.dataset.h)} · tap to close</p>`; d.onclick = () => d.remove(); document.body.appendChild(d); };
