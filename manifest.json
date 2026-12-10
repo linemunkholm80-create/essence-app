@@ -1,2 +1,2 @@
-{"name":"Essence","short_name":"Essence","description":"A personal style guide based on your essences and colour season","start_url":"./#hjem","scope":"./","display":"standalone","background_color":"#F5F1EB","theme_color":"#F5F1EB","lang":"en",
+{"name":"Essence Outfit Helper","short_name":"Outfit Helper","description":"A personal style guide based on your essences and colour season","start_url":"./#hjem","scope":"./","display":"standalone","background_color":"#F5F1EB","theme_color":"#F5F1EB","lang":"en",
 "icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

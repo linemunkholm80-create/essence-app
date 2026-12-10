@@ -151,7 +151,7 @@ function colorChart(se) {
 }
 
 // ---------- START / PROFIL ----------
-V.start = () => `<section class="hero"><h1>Welcome to Essence</h1><p>Your personal style guide. Every piece of advice is worked out from your essences and your colour season, and everything you save stays on your own phone.</p></section>
+V.start = () => `<section class="hero"><h1>Welcome to Essence Outfit Helper</h1><p>Your personal style guide. Every piece of advice is worked out from your essences and your colour season, and everything you save stays on your own phone.</p></section>
   <div class="card"><label class="f" for="nm">Your name</label><input type="text" id="nm" autocomplete="given-name">
   ${window.MEN ? `<label class="f">Style advice for</label>` : ""}<div class="chips" id="gsel"${window.MEN ? "" : " hidden"}><button type="button" class="chip on" data-g="w">Women</button><button type="button" class="chip" data-g="m">Men</button></div>
   <label class="f">How were you typed?</label>
