@@ -69,10 +69,10 @@
       if (!info || v <= 0) continue;
       if (p === 0) {
         // not one of your essences: always a red dot and a reminder for the outfit
-        add('bad', `${whatOf(k, v)}: ${info.name}, which is not one of your essences. Keep it in mind when you put the rest of the outfit together: let the other pieces carry your own essences, with no more ${info.name}.${v >= 10 ? ' ' + info.avoidIf0 : ''}`, true);
+        add('bad', `${whatOf(k, v)}: ${info.name}, which is not one of your essences.${essLvl === 'bad' ? (v >= 20 ? ` That is a big part of the piece, and the main reason it is not for you. ${info.avoidIf0}` : '') : ` If you keep the piece, keep it in mind when you put the rest of the outfit together: let the other pieces carry your own essences, with no more ${info.name}.`}`, true);
       } else if (p < need) {
         // one of your essences, but you have less than this kind of piece needs
-        add('bad', `${whatOf(k, v)}: ${info.name}. You have ${p} % ${info.name}, and a whole ${kind} in it needs about ${need} %, so this part counts only ${Math.round(p / need * 100)} %. ${p >= 20 ? `Your ${info.name} fits better in a single garment: a top, a jacket or a skirt.` : p >= 10 ? `Your ${info.name} fits better in an accessory: a bag, a belt or a scarf.` : `Keep ${info.name} to a small detail.`}`, true);
+        add('bad', `${whatOf(k, v)}: ${info.name}. You have ${p} % ${info.name}, and ${kind === 'accessory' ? 'an accessory' : 'a whole ' + kind} in it needs about ${need} %, so this part counts only ${Math.round(p / need * 100)} %. ${p >= 20 ? `Your ${info.name} fits better in a single garment: a top, a jacket or a skirt.` : p >= 10 ? `Your ${info.name} fits better in an accessory: a bag, a belt or a scarf.` : `Keep ${info.name} to a small detail.`}`, true);
       } else {
         add('good', `${whatOf(k, v)}: ${info.name}. ${p < 20 ? `You have ${p} % ${info.name}, which is just right for ${kind === 'accessory' ? 'an accessory' : 'this'}.` : howMuch(info.name, p)}`);
       }
@@ -82,7 +82,7 @@
     const small = topK && have(topK) > 0 && have(topK) < 20 && have(topK) >= need;
     if (Object.keys(mixAll).length) add(essLvl === 'good' ? 'good' : essLvl, essLvl === 'good'
       ? (small ? `${match} % match with you. Good choice as your ${E().list[topK].name} piece: ${E().list[topK].name} is a small part of you (${have(topK)} %), so wear only one ${E().list[topK].name} piece per outfit.` : `${match} % match with you. This is very you, so it goes with most of your outfits.`)
-      : essLvl === 'warn' ? `${match} % match with you. Most of the piece is you, but the parts marked in red pull away. Think it over.` : `${match} % match with you. Too much of this piece is not you, or is more than you carry in a ${kind}.`);
+      : essLvl === 'warn' ? `${match} % match with you. Most of the piece is you, but the parts marked in red pull away. Think it over.` : `${match} % match with you. Too much of this piece is not you, or is more than you carry in ${kind === 'accessory' ? 'an accessory' : 'a ' + kind}.`);
     const essLabel = essLvl === 'good' && small ? `Good choice as your ${E().list[topK].name} piece` : null;
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
