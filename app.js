@@ -102,7 +102,7 @@ V.hjem = () => {
   const p = st.me, se = EN.season(p.season), f = EN.formula(p), av = EN.avoids(p);
   return `<section class="hero"><h1>${esc(p.name)}</h1><p class="mute">${esc(typedLabel(p.typedBy))} · ${esc(seasonName(p.season))}</p>${ribbon(p.essences)}</section>
   ${p.summary ? `<p><b>The style I am going for:</b> <i>${esc(p.summary)}</i></p>` : ''}
-  <div class="row" style="margin:14px 0"><button class="btn" id="vurder">Assess a piece</button><button class="btn ghost" data-go="find">Find clothes</button></div>
+  <div class="row" style="margin:14px 0"><button class="btn" id="vurder">Assess a piece</button><label class="btn">Assess an outfit<input type="file" accept="image/*" id="hofph" hidden></label><button class="btn ghost" data-go="find">Find clothes</button></div>
   <h2>Your formula</h2>
   <div class="card">${f.map(x => `<div class="dose" style="--c:${essColor(x.k)}"><b class="pct">${x.p}</b><div><b>${x.info.name} · ${x.dose.label}</b><br><small>${esc(x.dose.text)}</small><details class="av"><summary><small>Wear it as cut, fabric or pattern</small></summary><p><b>Cut:</b> ${esc(x.info.shapes)}</p><p><b>Fabric:</b> ${esc(x.info.fabrics)}</p><p><b>Pattern:</b> ${esc(x.info.prints)}</p><p><b>Accessories:</b> ${esc(x.info.accessories)}</p></details></div></div>`).join('')}</div>
   <p class="mute">An essence does not have to be a whole garment. It can live only in the cut or only in the fabric, so one piece can carry two essences at once.</p>
@@ -130,7 +130,7 @@ function avoidGuide(p, se, av, f) {
     ${se.makeup?.avoid && !isMan() ? `<p><b>Make-up:</b> ${esc(se.makeup.avoid)}</p>` : ''}</div>` : ''}
   <div class="card"><h3>Always</h3>${(window.GENERAL_AVOID || []).map(t => `<div class="vl bad">${esc(t)}</div>`).join('')}</div>`;
 }
-V.hjemMount = v => { $('#vurder', v).onclick = () => itemEditor(); const f = $('#farver', v); if (f) f.onclick = () => colorChart(EN.season(st.me.season)); };
+V.hjemMount = v => { $('#vurder', v).onclick = () => itemEditor(); $('#hofph', v).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) outfitPhoto(f); }; const f = $('#farver', v); if (f) f.onclick = () => colorChart(EN.season(st.me.season)); };
 function blendTension(p, se) {
   if (!se) return '';
   const rom = +p.essences.romantic || 0, dra = +p.essences.dramatic || 0;
