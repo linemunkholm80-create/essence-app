@@ -597,7 +597,7 @@ V.garderobe = () => {
   const tabs = `<div class="chips" style="margin-top:10px"><button class="chip${st.gtab === 'pieces' ? ' on' : ''}" data-gt="pieces">Pieces ${st.items.length}</button><button class="chip${st.gtab === 'outfits' ? ' on' : ''}" data-gt="outfits">Outfits ${outfits().length + st.looks.filter(l => l.kind === 'photo').length}</button></div>`;
   if (st.gtab === 'outfits') return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="newo">New outfit</button></div>${tabs}${outfitsView()}`;
   const f = st.gar, items = st.items.filter(i => f === 'alle' || i.status === f);
-  return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="add">Add</button></div>${tabs}
+  return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><div class="row" style="gap:8px"><label class="btn small ghost">Add many<input type="file" accept="image/*" multiple id="addm" hidden></label><button class="btn small" id="add">Add</button></div></div>${tabs}
   <div class="chips">${['alle', ...STATUS].map(s => `<button class="chip${f === s ? ' on' : ''}" data-st="${s}">${STATUS_LABEL[s] || s} <small>${s === 'alle' ? st.items.length : st.items.filter(i => i.status === s).length}</small></button>`).join('')}</div>
   ${items.length ? `<div class="items">${items.map(i => `<button class="it" data-id="${i.id}"><span class="ph" style="--c:${esc(i.hex || '#ddd')}">${i.photo ? `<img data-blob="${esc(i.cutout || i.photo)}" alt="">` : ''}</span><span class="tx"><b>${esc(i.name)}</b>${mixBar(EN.itemMix(i))}<small>${esc(STATUS_LABEL[i.status] || i.status)}${i.price ? ' · ' + esc(i.price) : ''}</small></span></button>`).join('')}</div>`
     : `<div class="empty"><p>Nothing here yet.</p><p>Take a photo of a piece you own or are considering, and get it assessed against your profile.</p></div>`}`;
@@ -727,6 +727,7 @@ V.garderobeMount = v => {
     return;
   }
   $('#add', v).onclick = () => itemEditor(null, ['wishlist', 'considering', 'skipped'].includes(st.gar) ? st.gar : 'own');
+  $('#addm', v).onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) bulkAdd(fs, ['wishlist', 'considering', 'skipped'].includes(st.gar) ? st.gar : 'own'); };
   $$('[data-st]', v).forEach(b => b.onclick = () => { st.gar = b.dataset.st; render(); });
   $$('[data-id]', v).forEach(b => b.onclick = () => itemEditor(st.items.find(i => i.id === b.dataset.id)));
 };
@@ -1059,6 +1060,50 @@ async function aiCutout(blob, loadOnly) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
   return new Promise(r => c2.toBlob(r, 'image/png'));
+}
+// Add many pieces at once: each photo is read by the app (name, type, essences, colour), cut out and saved.
+// Runs two at a time; the list shows progress, and each piece can be opened and corrected afterwards.
+async function bulkAdd(files, status) {
+  let stop = false;
+  sheet(`<h2 style="margin-top:0">Adding ${files.length} piece${files.length > 1 ? 's' : ''}</h2>
+  <label class="f" for="bst">Save them as</label><select id="bst">${STATUS.map(x => `<option value="${x}"${x === status ? ' selected' : ''}>${STATUS_LABEL[x]}</option>`).join('')}</select>
+  <p class="mute" id="bsum" style="font-size:13px">${busy('The app is reading the photos. Keep this window open until it is done. Closing it stops the photos not yet read.')}</p>
+  <div id="blist">${files.map((f, i) => `<div class="sug" id="b${i}"><span class="sw" style="--c:#e5e1da"></span><div><b>Photo ${i + 1}</b><br><small class="mute">Waiting…</small></div></div>`).join('')}</div>
+  <p><button class="btn ghost wide" data-close>Close</button></p>`, el => {
+    const open = () => !$('#sheet').hidden && !!$('#blist');
+    let next = 0, ok = 0, fail = 0;
+    const row = (i, name, note, hex, lvl) => { const r = $('#b' + i, el); if (!r) return; r.innerHTML = `<span class="sw" style="--c:${esc(hex || '#e5e1da')}"></span><div><b>${esc(name)}</b><br><small class="${lvl || 'mute'}">${esc(note)}</small></div>`; };
+    const one = async i => {
+      const f = files[i];
+      row(i, 'Photo ' + (i + 1), 'Reading…');
+      try {
+        const blob = await shrink(f, 1400);
+        const r = await analyzePhoto(blob, '');
+        if (!r.found) { fail++; row(i, 'Photo ' + (i + 1), 'No piece of clothing or jewellery found, skipped', '', 'bad'); return; }
+        const ne = x => x === 'none' ? '' : x;
+        const it = { id: DB.uid(), pid: st.me.id, name: cap(r.name || 'Piece'), cat: r.cat, place: r.place, essence: ne(r.cut), fabricEss: ne(r.fabric), printEss: ne(r.pattern), details: r.details || 0,
+          hex: /^#[0-9a-f]{6}$/i.test(r.hex) ? r.hex.toUpperCase() : '', colourName: String(r.colour || '').trim().toLowerCase(), mix: Object.fromEntries(Object.entries(r.mix || {}).filter(([, v]) => v > 0)), why: r.why || '',
+          flags: {}, price: '', status: $('#bst', el)?.value || status, note: '', created: Date.now() };
+        row(i, cap(it.name), 'Removing the background…', it.hex);
+        it.photo = await DB.putBlob(blob);
+        let c = await Promise.race([cutAt(blob, r.point, r.box).catch(() => null), new Promise(res => setTimeout(() => res(null), 20000))]);
+        if (!c) c = await polygonCut(blob, r.outline).catch(() => null);
+        if (c) it.cutout = await DB.putBlob(c);
+        await DB.put('items', it); ok++;
+        const v = EN.verdict(it, st.me);
+        row(i, cap(it.name), 'Saved · ' + (v.label || ''), it.hex);
+      } catch (err) {
+        fail++;
+        if (err.code === 'locked') { stop = true; $('#bsum', el).innerHTML = '<b>The app needs the access code (under Profile) to read photos.</b>'; }
+        row(i, 'Photo ' + (i + 1), err.code === 'locked' ? 'Not read: access code missing' : 'Could not be read: ' + err.message, '', 'bad');
+      }
+    };
+    const worker = async () => { while (!stop && open() && next < files.length) await one(next++); };
+    Promise.all([worker(), worker()]).then(async () => {
+      await loadMine(); if (location.hash.includes('garderobe')) render();
+      const sum = $('#bsum', el); if (sum && !stop) sum.textContent = `Done: ${ok} saved${fail ? `, ${fail} skipped` : ''}. Open a piece in the wardrobe to see its full assessment or correct it.`;
+    });
+  });
 }
 async function analyzePhoto(blob, hint) {
   const bm = await createImageBitmap(blob), k = Math.min(1, 1024 / Math.max(bm.width, bm.height));
