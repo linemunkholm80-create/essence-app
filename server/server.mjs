@@ -268,7 +268,7 @@ async function traits(req, res) {
   const questions = list.map(t => `${t.id} - ${String(t.q).slice(0, 80)}:\n` + t.a.map((x, i) => `  ${i}: ${String(x).slice(0, 100)}`).join('\n')).join('\n');
   try {
     const r = await client.messages.create({
-      model: MODEL, max_tokens: 3000,
+      model: MODEL, max_tokens: 8000,
       output_config: { effort: 'high', format: { type: 'json_schema', schema } },
       system: ESS_SYSTEM,
       messages: [{ role: 'user', content: [
