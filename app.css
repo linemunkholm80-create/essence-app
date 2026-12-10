@@ -21,7 +21,8 @@ a{color:var(--acc2)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:calc(8px + var(--safe-t)) 16px 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.brand{border:0;background:none;font:600 clamp(19px,5.6vw,26px)/1 "Cormorant Garamond",serif;letter-spacing:.01em;padding:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+.brand{border:0;background:none;font:600 26px/1 "Cormorant Garamond",serif;letter-spacing:.02em;padding:4px 0;text-align:left;white-space:nowrap;color:inherit}
+.brand small{display:block;font:500 10px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:3px}
 .me{border:1px solid var(--line);background:var(--card);border-radius:22px;min-height:40px;padding:0 14px;font-size:14px;font-weight:500}
 main{padding:4px 16px 24px;max-width:720px;margin:0 auto;outline:none}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
