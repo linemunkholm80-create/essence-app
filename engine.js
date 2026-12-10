@@ -71,7 +71,6 @@
       else if (pal.d < 22) add('ok', `The colour is near ${pal.c.n.toLowerCase()} from your palette, so it works.`);
       else add(face ? 'warn' : 'ok', `The colour is not in your palette (your nearest colour is ${pal.c.n.toLowerCase()}).${face ? ' Wear it lower down on the body, or put a colour from your palette near your face.' : ' Lower down on the body, that is fine.'}`);
       if (face && se.value > 0.3 && L < 28 && !out.some(o => o.lvl === 'bad' && o.t.startsWith('The colour'))) add('warn', `Very dark colours near the face are hard for your season (${se.name}). An open neckline and light jewellery help. ${se.black || ''}`);
-      out.push({ lvl: 'info', t: 'Metal that goes with it: ' + metalFor(item.hex, se) });
     }
     const worst = out.some(o => o.lvl === 'bad') ? 'bad' : out.some(o => o.lvl === 'warn') ? 'warn' : 'good';
     return { lines: out, overall: worst, label: { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
