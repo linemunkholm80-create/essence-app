@@ -653,9 +653,9 @@ async function outfitPhoto(f) {
         ${!revHtml && (j.works || []).length ? `<p style="margin:12px 0 2px"><b>What works for you in this outfit</b></p>${j.works.map(t => L(t, 'good')).join('')}` : ''}
         ${!revHtml && (j.not || []).length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this outfit</b></p>${j.not.map(t => L(t, 'bad')).join('')}` : ''}
         ${(j.tips || []).length ? `<p style="margin:12px 0 2px"><b>To make it more you</b></p>${j.tips.map(t => L(t, 'info')).join('')}` : ''}
-        <details style="margin-top:12px"><summary>The outfit's essences compared with yours</summary>${mixBar(mix, true)}
+        <h3 style="margin:18px 0 4px">The outfit's essences compared with yours</h3>${mixBar(mix, true)}
         <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${rows.map(k => `<tr><td><span class="dot" style="--c:${essColor(k)}"></span> ${essName(k)}</td><td>${mix[k] || 0} %</td><td>${+P[k] || 0} %</td></tr>`).join('')}</table>
-        ${!revHtml && (j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}</details>`;
+        ${!revHtml && (j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}`;
     } catch (err) { box.innerHTML = `<p>${esc(err.code === 'locked' ? 'Add the access code under Profile first.' : err.message)}</p>`; }
   });
 }
