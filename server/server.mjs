@@ -167,6 +167,7 @@ How to judge:
 - Dosage: the more of an essence the user has, the more of it the outfit may hold. 50 %+: any amount. 35 %: about half the outfit. 20 %: one main piece. 15 %: the fabric of one piece. 10 %: one accessory. Under 10 %: a small detail. 0 %: avoid it.
 - Colours near the face matter most. Lower down, colours outside the palette are fine.
 - Jewellery and accessories: talk about design, metal and stones, never fabric.
+- Go through EVERYTHING visible, one element at a time: each garment, shoes, bag, belt, scarf, hat, glasses, every piece of jewellery (earrings, necklace, rings, bracelets, watch, brooch), the hairstyle (cut, length, volume, texture, how it is worn), makeup if visible (eyes, lips, overall), nails if visible. For each, say which essence it expresses and whether it works for this user (essences decide shape, cut, fabric, design, scale; the season decides colour, especially near the face).
 
 Write in short, plain English sentences that anyone understands. Say "You have a lot of Classic (45 %)", not "Classic is 45 % of you". Be kind and concrete: name the piece you mean ("the black blazer", "the silver hoops"). No judgement of body, weight, age or looks.`;
 
@@ -183,10 +184,15 @@ async function outfit(req, res) {
   if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
   const p = body.profile || {}, se = (W.SEASONS || []).find(x => x.id === p.season);
   const str = { type: 'string' }, list = d => ({ type: 'array', items: str, description: d });
-  const schema = { type: 'object', additionalProperties: false, required: ['found', 'pieces', 'mix', 'summary', 'works', 'not', 'tips'], properties: {
+  const schema = { type: 'object', additionalProperties: false, required: ['found', 'pieces', 'review', 'mix', 'summary', 'works', 'not', 'tips'], properties: {
     found: { type: 'boolean', description: 'false if no outfit is visible' },
     pieces: { type: 'array', description: 'each visible piece of clothing, shoe, bag and piece of jewellery', items: { type: 'object', additionalProperties: false, required: ['name', 'essence', 'colour'], properties: {
       name: { type: 'string', description: 'short name with colour, e.g. "black wool blazer"' }, essence: { type: 'string', enum: [...ESS, 'none'] }, colour: str } } },
+    review: { type: 'array', description: 'one entry per visible element: every garment, shoes, bag, accessory, every piece of jewellery, the hair, makeup, nails', items: { type: 'object', additionalProperties: false, required: ['part', 'what', 'verdict', 'comment'], properties: {
+      part: { type: 'string', enum: ['Clothes', 'Shoes', 'Bag and accessories', 'Jewellery', 'Hair', 'Makeup', 'Nails'] },
+      what: { type: 'string', description: 'short name, e.g. "black blazer", "gold hoop earrings", "loose waves"' },
+      verdict: { type: 'string', enum: ['works', 'partly', 'not'] },
+      comment: { type: 'string', description: 'one plain sentence: which essence or colour it shows and why it does or does not work for this user, and what to change if not' } } } },
     mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'essence blend of the whole outfit, integers in steps of 5 summing to 100' },
     summary: { type: 'string', description: 'one plain sentence: overall, how well the outfit suits this user' },
     works: list('what works for the user in this outfit, one short sentence each, naming the piece'),
@@ -195,7 +201,7 @@ async function outfit(req, res) {
   const prof = profileText(p, []) + (se?.avoid?.length ? `\nColours the season should avoid near the face: ${se.avoid.map(c => c.n).join(', ')}` : '') + (se?.metals ? `\nBest metals: ${(se.metals.best || []).join(', ')}` : '');
   try {
     const r = await client.messages.create({
-      model: MODEL, max_tokens: 4000,
+      model: MODEL, max_tokens: 10000,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
       system: OUTFIT_SYSTEM,
       messages: [{ role: 'user', content: [

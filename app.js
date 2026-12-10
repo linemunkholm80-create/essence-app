@@ -629,11 +629,12 @@ function outfitsView() {
     : '<div class="empty"><p>No outfits yet.</p><p>Tap New outfit, or let the app suggest some from your clothes.</p></div>'}`;
 }
 async function outfitPhoto(f) {
-  const url = URL.createObjectURL(f);
-  sheet(`<h2 style="margin-top:0">Your outfit</h2><img src="${url}" alt="Your outfit" style="display:block;max-width:100%;max-height:420px;border-radius:12px;margin:0 auto 10px"><div id="ofres"><p class="mute">${busy('The app is looking at the outfit… (up to a minute the first time)')}</p></div><button class="btn ghost wide" data-close>Close</button>`, async el => {
+  // show a small copy: a full-size iPhone photo (up to 48 MP) can freeze Safari
+  sheet(`<h2 style="margin-top:0">Your outfit</h2><img id="ofimg" alt="Your outfit" style="display:block;max-width:100%;max-height:420px;border-radius:12px;margin:0 auto 10px"><div id="ofres"><p class="mute">${busy('The app is looking at the outfit… (up to a minute the first time)')}</p></div><button class="btn ghost wide" data-close>Close</button>`, async el => {
     const box = $('#ofres', el);
     try {
-      const bm = await createImageBitmap(await shrink(f, 1400)), k = Math.min(1, 1200 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
+      const small = await shrink(f, 1400); $('#ofimg', el).src = URL.createObjectURL(small);
+      const bm = await createImageBitmap(small), k = Math.min(1, 1200 / Math.max(bm.width, bm.height)), cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); bm.close();
       const p = st.me, profile = { name: p.name, gender: p.gender, essences: p.essences, season: p.season, typedBy: p.typedBy, summary: p.summary, wishes: p.wishes, words: p.words };
       const r = await fetch(CHAT_API + '/outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: cv.toDataURL('image/jpeg', 0.85), profile, code: localStorage.getItem('stil.chatcode') || '', device: deviceId() }) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
       const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { code: j.code });
@@ -641,13 +642,16 @@ async function outfitPhoto(f) {
       const mix = EN.toPercents(j.mix || {}), P = p.essences || {};
       const rows = ES().order.filter(k => (+P[k] || 0) || mix[k]);
       const L = (t, lvl) => `<div class="vl ${lvl}">${esc(t)}</div>`;
+      const V = { works: ['good', 'Works'], partly: ['warn', 'Partly'], not: ['bad', 'Does not work'] }, parts = ['Clothes', 'Shoes', 'Bag and accessories', 'Jewellery', 'Hair', 'Makeup', 'Nails'];
+      const rev = (j.review || []), revHtml = parts.filter(pt => rev.some(x => x.part === pt)).map(pt => `<p style="margin:12px 0 2px"><b>${pt}</b></p>${rev.filter(x => x.part === pt).map(x => `<div class="vl ${(V[x.verdict] || V.partly)[0]}"><b>${esc(cap(x.what))}</b> · ${(V[x.verdict] || V.partly)[1]}. ${esc(x.comment)}</div>`).join('')}`).join('');
       box.innerHTML = `<p><b>${esc(j.summary || '')}</b></p>
-        ${(j.works || []).length ? `<p style="margin:12px 0 2px"><b>What works for you in this outfit</b></p>${j.works.map(t => L(t, 'good')).join('')}` : ''}
-        ${(j.not || []).length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this outfit</b></p>${j.not.map(t => L(t, 'bad')).join('')}` : ''}
+        ${revHtml ? `<h3 style="margin:16px 0 0">Everything in the outfit, one by one</h3>${revHtml}` : ''}
+        ${!revHtml && (j.works || []).length ? `<p style="margin:12px 0 2px"><b>What works for you in this outfit</b></p>${j.works.map(t => L(t, 'good')).join('')}` : ''}
+        ${!revHtml && (j.not || []).length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this outfit</b></p>${j.not.map(t => L(t, 'bad')).join('')}` : ''}
         ${(j.tips || []).length ? `<p style="margin:12px 0 2px"><b>To make it more you</b></p>${j.tips.map(t => L(t, 'info')).join('')}` : ''}
         <details style="margin-top:12px"><summary>The outfit's essences compared with yours</summary>${mixBar(mix, true)}
         <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${rows.map(k => `<tr><td><span class="dot" style="--c:${essColor(k)}"></span> ${essName(k)}</td><td>${mix[k] || 0} %</td><td>${+P[k] || 0} %</td></tr>`).join('')}</table>
-        ${(j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}</details>`;
+        ${!revHtml && (j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}</details>`;
     } catch (err) { box.innerHTML = `<p>${esc(err.code === 'locked' ? 'Add the access code under Profile first.' : err.message)}</p>`; }
   });
 }
