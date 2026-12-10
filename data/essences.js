@@ -13,7 +13,7 @@ window.ESSENCES = {
       accessories: 'Large sculptural jewellery and bags. One big statement rather than many small ones.',
       words: ['theatrical', 'bold', 'avant-garde', 'Hollywood', 'sculptural'],
       physical: 'Strong cheekbones, angular features, long or slightly convex nose, often tall and slim, strong contrast.',
-      avoidIf0: 'Avoid the oversized and the very shiny, it will end up wearing you.',
+      avoidIf0: 'The oversized and the very shiny are not part of your expression, so they can end up wearing you.',
       ideas: [
         { cat: 'Jakke', q: 'blazer with strong shoulders' }, { cat: 'Jakke', q: 'long sharp-lined coat' },
         { cat: 'Overdel', q: 'shoulder pad top' }, { cat: 'Overdel', q: 'satin top asymmetric neckline' },
@@ -32,7 +32,7 @@ window.ESSENCES = {
       accessories: 'Rounded traditional jewellery with a glow, pearls. Scent, make-up and jewellery are part of it.',
       words: ['sensual', 'diva', 'opera', 'Paris', 'Venice'],
       physical: 'Built-in attractiveness, large eyes, abundant hair, soft curves, creamy skin.',
-      avoidIf0: 'Avoid heavy drape and very sensual fabrics in large amounts.',
+      avoidIf0: 'Heavy drape and very sensual fabrics are not part of your expression, so in large amounts they may not feel like you.',
       ideas: [
         { cat: 'Overdel', q: 'silk cowl neck blouse' }, { cat: 'Overdel', q: 'satin wrap top' },
         { cat: 'Overdel', q: 'fine knit v-neck' }, { cat: 'Jakke', q: 'velvet jacket' },
@@ -51,7 +51,7 @@ window.ESSENCES = {
       accessories: 'Medium-scale traditional jewellery, bags with handles, classic leather pumps.',
       words: ['elegant', 'aristocratic', 'timeless', 'London', 'quality'],
       physical: 'Oval face, even features, straight nose, measured arched brows, average height.',
-      avoidIf0: 'Avoid being fully tailored and symmetrical head to toe, it turns stiff.',
+      avoidIf0: 'Tailored and symmetrical head to toe is not part of your expression, so it can feel stiff on you.',
       ideas: [
         { cat: 'Jakke', q: 'tailored blazer' }, { cat: 'Jakke', q: 'trench coat' },
         { cat: 'Overdel', q: 'silk shirt' }, { cat: 'Overdel', q: 'fine knit turtleneck' },
@@ -70,7 +70,7 @@ window.ESSENCES = {
       accessories: 'Natural materials: wood, stone, matte leather, shoulder bags, flat shoes.',
       words: ['relaxed', 'outdoors', 'open', 'free', 'sporty'],
       physical: 'Slightly broad face, straight brows, wide shoulders, sturdy build, coarse hair.',
-      avoidIf0: 'Avoid the coarse, sporty and loose-fitting.',
+      avoidIf0: 'The coarse, sporty and loose-fitting is not part of your expression, so it may not feel like you.',
       ideas: [
         { cat: 'Taske', q: 'matte leather shoulder bag' }, { cat: 'Tilbehør', q: 'woven scarf' },
         { cat: 'Tilbehør', q: 'matte leather belt' }, { cat: 'Smykke', q: 'natural stone necklace' },
@@ -89,7 +89,7 @@ window.ESSENCES = {
       accessories: 'Witty, off-beat details: a fun brooch, an unexpected piece of jewellery.',
       words: ['playful', 'impish', 'spontaneous', 'staccato', 'hummingbird'],
       physical: 'Pointed mouth corners, arched pixie brows, short nose, twinkling eyes, often compact.',
-      avoidIf0: 'Avoid the quirky and teasing.',
+      avoidIf0: 'The quirky and teasing is not part of your expression, so it may not feel like you.',
       ideas: [
         { cat: 'Smykke', q: 'quirky brooch' }, { cat: 'Smykke', q: 'asymmetric earrings' },
         { cat: 'Tilbehør', q: 'polka dot silk scarf' }, { cat: 'Tilbehør', q: 'patterned tights' },
@@ -106,7 +106,7 @@ window.ESSENCES = {
       accessories: 'Small, finely decorated jewellery, bows.',
       words: ['innocent', 'fresh', 'miniature', 'village', 'delight'],
       physical: 'Innocent impression, fine light skin, often green eyes, rounded features, not tall.',
-      avoidIf0: 'Avoid the sweet, small and cute: small florals, bows, tiny delicate jewellery.',
+      avoidIf0: 'The sweet, small and cute (small florals, bows, tiny delicate jewellery) is not part of your expression, so it may not feel like you.',
       ideas: [
         { cat: 'Overdel', q: 'small floral blouse' }, { cat: 'Kjole', q: 'puff sleeve dress ditsy print' },
         { cat: 'Smykke', q: 'dainty pendant necklace' }, { cat: 'Tilbehør', q: 'hair bow' },
@@ -122,7 +122,7 @@ window.ESSENCES = {
       accessories: 'Light, mystical jewellery: very fine chains, moon, star or water motifs.',
       words: ['ethereal', 'mystical', 'mythical', 'celestial', 'floating'],
       physical: 'Ethereal impression, pale with low contrast, oval face, long bone structure, often very tall.',
-      avoidIf0: 'Avoid the fragile and sheer.',
+      avoidIf0: 'The fragile and sheer is not part of your expression, so it may not feel like you.',
       ideas: [
         { cat: 'Kjole', q: 'long chiffon dress' }, { cat: 'Overdel', q: 'sheer blouse' },
         { cat: 'Underdel', q: 'long tulle skirt' }, { cat: 'Smykke', q: 'long fine chain necklace' },
