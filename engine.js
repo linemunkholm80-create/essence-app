@@ -51,23 +51,33 @@
     const seen = new Set();
     for (const [f, role] of parts) {
       const k = item[f], info = E().list[k], p = +profile.essences?.[k] || 0;
-      if (p === 0) add('bad', `The ${role} is ${info.name}, and ${info.name} is not one of your essences, so it will probably not feel like you. ${info.avoidIf0}`);
-      else if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`, p < 15 && role === PW.cut);
+      if (p === 0) continue;
+      if (!seen.has(k)) add(p >= 15 || role !== PW.cut ? 'good' : 'ok', `The ${role} is ${info.name}. ${p < 15 && role !== PW.cut ? `You only have a little ${info.name} (${p} %), but since it is only in the ${role}, that is just right.` : howMuch(info.name, p)}`, p < 15 && role === PW.cut);
       seen.add(k);
     }
-    // details measured by surface: a part in an essence the person does not have
-    for (const x of (Array.isArray(item.parts) ? item.parts : [])) {
-      const info = E().list[x.essence], p = +profile.essences?.[x.essence] || 0;
-      if (!info || seen.has(x.essence) || x.area < 5) continue;
-      if (p === 0) { add(x.area >= 20 ? 'bad' : 'warn', `${String(x.what).charAt(0).toUpperCase() + String(x.what).slice(1)} (${x.area} % of the piece): ${info.name}, which is not one of your essences.${x.area < 20 ? ' It is a small part, so the piece can still work, but it pulls away from you.' : ''}`, true); seen.add(x.essence); }
+    // Essences you do not have, measured by how much of the piece they cover.
+    // Each one always gets a red line (x = does not decide the overall verdict) with a reminder for the rest of the outfit;
+    // the overall verdict follows the thresholds: under 20 % fine, 20-34 % think it over, 35 %+ or the piece's main essence = probably not.
+    const mixAll = itemMix(item), notYou = Object.entries(mixAll).filter(([k, v]) => v > 0 && !(+profile.essences?.[k]));
+    const notShare = notYou.reduce((a, [, v]) => a + v, 0), topK = Object.entries(mixAll).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const essLvl = !notYou.length ? 'good' : (notShare >= 35 || notYou.some(([k]) => k === topK)) ? 'bad' : notShare >= 20 ? 'warn' : 'good';
+    const plist = Array.isArray(item.parts) ? item.parts : [];
+    const capf = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+    for (const [k, v] of notYou) {
+      const info = E().list[k], ps = plist.filter(x => x.essence === k);
+      const what = ps.length ? ps.map(x => `${capf(x.what)} (${x.area} % of the piece)`).join(', ') : `${capf(parts.filter(([f]) => item[f] === k).map(([, r]) => r).join(' and ') || 'Part of it')} (${v} % of the piece)`;
+      add('bad', `${what}: ${info.name}, which is not one of your essences. Keep it in mind when you put the rest of the outfit together: let the other pieces carry your own essences, with no more ${info.name}.${v >= 20 ? ' ' + info.avoidIf0 : ''}`, true);
+      out[out.length - 1].x = true;
+      seen.add(k);
     }
+    if (notYou.length) add(essLvl === 'good' ? 'ok' : essLvl, `${100 - notShare} % of this piece is in your essences${essLvl === 'good' ? ', so the part that is not you is a small detail.' : essLvl === 'warn' ? '. The part that is not you is clearly visible.' : notShare >= 35 ? '. The part that is not you is too big a share of the piece.' : ', but the main look of the piece is not you.'}`);
     if (!item.essence && !item.fabricEss && !item.printEss && !(item.mix && Object.keys(item.mix).length)) add('info', 'The app could not tell the essence from the name. ' + PW.hint);
     if (parts.length > 1 && new Set(parts.map(([f]) => item[f])).size > 1 && parts.every(([f]) => +profile.essences?.[item[f]] > 0))
       add('good', 'Good mix: two of your essences in one piece. That is an easy way to wear both.');
     for (const k of ['youthful', 'angelic', 'dramatic', 'romantic', 'natural', 'hs', 'classic']) {
-      if (item.flags?.[k] && !(+profile.essences?.[k]) && !parts.some(([f]) => item[f] === k)) add('bad', `The piece has ${E().list[k].name} touches, and ${E().list[k].name} is not one of your essences. ${E().list[k].avoidIf0}`);
+      if (item.flags?.[k] && !(+profile.essences?.[k]) && !seen.has(k)) { add('bad', `The piece has ${E().list[k].name} touches, and ${E().list[k].name} is not one of your essences. Keep it in mind when you put the rest of the outfit together.`, true); out[out.length - 1].x = true; }
     }
-    if (item.details >= 3) add('bad', `${item.details} decorative details on one piece is a lot. One or two is better for you.`);
+    if (item.details >= 3) add('warn', `${item.details} decorative details on one piece is a lot. One or two is often better; keep the rest of the outfit plain.`, true);
     else if (item.details) add('good', `${item.details} decorative detail${item.details > 1 ? 's' : ''}, which is just right.`);
     if (item.hex && se) {
       const face = item.place === 'ansigt';
@@ -78,7 +88,7 @@
       else add(face ? 'warn' : 'ok', `The colour is not in your palette (your nearest colour is ${pal.c.n.toLowerCase()}).${face ? ' Wear it lower down on the body, or put a colour from your palette near your face.' : ' Lower down on the body, that is fine.'}`);
       if (face && se.value > 0.3 && L < 28 && !out.some(o => o.lvl === 'bad' && o.t.startsWith('The colour'))) add('warn', `Very dark colours near the face are hard for your season (${se.name}). An open neckline and light jewellery help. ${se.black || ''}`);
     }
-    const worst = out.some(o => o.lvl === 'bad') ? 'bad' : out.some(o => o.lvl === 'warn') ? 'warn' : 'good';
+    const cnt = out.filter(o => !o.x), worst = essLvl === 'bad' || cnt.some(o => o.lvl === 'bad') ? 'bad' : essLvl === 'warn' || cnt.some(o => o.lvl === 'warn') ? 'warn' : 'good';
     return { lines: out, overall: worst, label: { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
   }
 
