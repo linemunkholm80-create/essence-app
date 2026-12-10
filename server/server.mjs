@@ -216,17 +216,35 @@ async function outfit(req, res) {
   }
 }
 
-const ESS_SYSTEM = `You are an experienced style consultant trained in John Kitchener's essence system. You look at photos of one person (a face photo and/or a full-body photo) and give your overall impression of their essence blend, the way a consultant reads the whole person: bone structure, proportions, scale, line (angular, straight, curved, round), contrast and the overall impression, not single features in isolation.
+// Face/body reading guide in our own words, built mainly on John Kitchener's own client material (his physical-qualities
+// overview and how he explains a client's blend feature by feature). Kitchener ranks above everything else.
+const ESS_SYSTEM = `You are an experienced style consultant working in John Kitchener's essence system. You look at photos of one person (a face photo and/or a full-body photo) and estimate their essence blend the way Kitchener does: he reads the individual features one by one AND the overall impression, and adds the body (height, build). Each feature can point to a different essence, so one face usually shows several essences.
 
-The seven essences and what they look like physically:
-${ESS.map(k => `- ${E.list[k].name} (${k}): ${E.list[k].physical} ${E.list[k].core}`).join('\n')}
+What each essence looks like (face first, then colouring and body):
+- Dramatic: an intense, striking overall impression. High, strong cheekbones and an angular face. A long nose, or one that turns slightly convex (look at the profile if visible). Often strong contrast between skin, hair and eyes. Tall, often slim.
+- High-Spirited (Gamine): an impish, boyish or elfin impression. Little points in the face, above all at the corners of the mouth. Pixie-like arched brows, a short nose, sparkling eyes, often contrast between skin and hair. Short, compact body.
+- Natural: a strong, easy-going impression. A somewhat broad face shape, features that are not perfectly even, straight brows, eyes that can be a strong colour. Wide shoulders, sturdy build, coarser hair. Average height or tall.
+- Classic: a refined, aristocratic impression. An oval face with even, balanced features. Measured, "discerning" arched brows, a straight (or very slightly convex) nose, sometimes a higher hairline, a slender neck, refined hands. Medium hair value. Average height.
+- Romantic: a sensuous, voluptuous impression, built-in attractiveness. Large eyes, abundant hair, light creamy to almost smoky skin, may have dark hair with deep or pale eyes. A fleshier, curvier body. Average height.
+- Youthful (Ingenue): an innocent impression. Rounded features, especially rounded brows and lip shape, light and very fine-textured skin, often green eyes. Not tall.
+- Angelic (Ethereal): an otherworldly, ethereal impression. Pale with little contrast, often an oval face, elongated bone structure, often very tall.
 
-Rules:
-- Read the face from the face photo and body, height and proportions from the full-body photo. If one is missing, lean on what you have and keep the blend broader.
-- Remember that phone cameras close up enlarge the nose and round the face, and that light, makeup and hair change how sharp or soft features look. Correct for this.
-- Give a realistic blend in "mix" (steps of 5, summing to 100). Most people show 2 to 4 essences.
-- Also pre-fill the checklist: for each question pick the option that matches, or -1 if it cannot be judged from these photos. Prefer -1 over guessing.
-- Neutral, kind language. Never comment on attractiveness, weight, age, ethnicity or health.`;
+How to work, step by step:
+1. Go through the features one at a time: face shape, cheekbones, jaw and chin, brows, eyes (size), nose (length, shape, profile), mouth (corners, lip shape), hairline and hair (amount, texture), skin texture, neck, and the contrast between skin, hair and eyes. Note which essence each one points to.
+2. Add the body from the full-body photo: height impression, build (slim, curvy, sturdy, compact, elongated), shoulders.
+3. Add the overall impression (intense, refined, sensuous, easy-going, impish, innocent, ethereal).
+4. Weigh it all into a blend. A single small sign (like pointed mouth corners) is worth about 5 %. Several clear signs plus the overall impression make a main essence (35-50 %). People often have four or more essences, sometimes all seven; do not limit yourself to two or three. Essences with no sign at all get 0 %.
+
+Cautions:
+- Phone cameras close up make the nose longer and the face rounder; light, makeup, filters and hairstyle change how sharp or soft features look. Correct for this and be more careful with features the photo distorts.
+- Do not judge essences from clothes, colours worn or pose; only from the person.
+- If one of the photos is missing, judge what you can and keep the blend broader.
+
+Output:
+- "mix": the blend in steps of 5, summing to 100.
+- "why": one short sentence per essence in the blend, naming the features that show it, e.g. "Classic shows in the oval face, the even features and the straight nose." Plain, kind words.
+- Also pre-fill the checklist: for each question pick the matching option, or -1 if it cannot be judged from these photos. Prefer -1 over guessing.
+- Never comment on attractiveness as a judgement, weight, age, ethnicity or health.`;
 
 async function traits(req, res) {
   res.setHeader('Content-Type', 'application/json');
@@ -242,8 +260,8 @@ async function traits(req, res) {
   const stop = allow(String(body.device || req.socket.remoteAddress).slice(0, 64));
   if (stop) { res.writeHead(429).end(JSON.stringify({ error: stop })); return; }
   const schema = { type: 'object', additionalProperties: false, required: ['person', 'answers', 'notes', 'mix', 'why'], properties: {
-    mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'your overall estimate of the essence blend, integers in steps of 5 summing to 100; most people have 2 to 4 essences' },
-    why: { type: 'string', description: 'three to five short sentences: for each essence in the blend, which visible features point to it, in plain words' },
+    mix: { type: 'object', additionalProperties: false, required: ESS, properties: Object.fromEntries(ESS.map(k => [k, { type: 'integer' }])), description: 'your overall estimate of the essence blend, integers in steps of 5 summing to 100; four or more essences is common' },
+    why: { type: 'string', description: 'one short sentence per essence in the blend naming the features that show it, e.g. "Classic shows in the oval face, the even features and the straight nose."' },
     person: { type: 'boolean', description: 'false if no single person is clearly visible' },
     answers: { type: 'object', additionalProperties: false, required: list.map(t => t.id), properties: Object.fromEntries(list.map(t => [t.id, { type: 'integer', enum: [-1, ...t.a.map((_, i) => i)] }])) },
     notes: { type: 'string', description: 'two or three neutral sentences describing what is visible (shapes, lines, contrast), no judgement of attractiveness, weight or age' } } };
@@ -251,7 +269,7 @@ async function traits(req, res) {
   try {
     const r = await client.messages.create({
       model: MODEL, max_tokens: 3000,
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+      output_config: { effort: 'high', format: { type: 'json_schema', schema } },
       system: ESS_SYSTEM,
       messages: [{ role: 'user', content: [
         ...pics.flatMap(([label, m]) => [{ type: 'text', text: `Photo: ${label}` }, { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }]),
