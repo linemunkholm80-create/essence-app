@@ -597,7 +597,7 @@ V.findMount = v => {
 
 // ---------- GARDEROBE ----------
 V.garderobe = () => {
-  const tabs = `<div class="chips" style="margin-top:10px"><button class="chip${st.gtab === 'pieces' ? ' on' : ''}" data-gt="pieces">Pieces ${st.items.length}</button><button class="chip${st.gtab === 'outfits' ? ' on' : ''}" data-gt="outfits">Outfits ${outfits().length}</button></div>`;
+  const tabs = `<div class="chips" style="margin-top:10px"><button class="chip${st.gtab === 'pieces' ? ' on' : ''}" data-gt="pieces">Pieces ${st.items.length}</button><button class="chip${st.gtab === 'outfits' ? ' on' : ''}" data-gt="outfits">Outfits ${outfits().length + st.looks.filter(l => l.kind === 'photo').length}</button></div>`;
   if (st.gtab === 'outfits') return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="newo">New outfit</button></div>${tabs}${outfitsView()}`;
   const f = st.gar, items = st.items.filter(i => f === 'alle' || i.status === f);
   return `<div class="row between"><h1 style="margin:0">Wardrobe</h1><button class="btn small" id="add">Add</button></div>${tabs}
@@ -606,6 +606,23 @@ V.garderobe = () => {
     : `<div class="empty"><p>Nothing here yet.</p><p>Take a photo of a piece you own or are considering, and get it assessed against your profile.</p></div>`}`;
 };
 const outfits = () => st.looks.filter(l => l.kind === 'outfit');
+const photoLooks = t => st.looks.filter(l => l.kind === 'photo' && l.type === t).sort((a, b) => b.created - a.created);
+function photoLooksHtml() {
+  const sec = (t, title, hint) => { const ls = photoLooks(t); return ls.length ? `<h2 style="margin:18px 0 4px">${title}</h2><p class="mute" style="font-size:13px;margin:0 0 8px">${hint}</p><div class="items">${ls.map(l => `<button class="it" data-pl="${l.id}"><span class="ph"><img data-blob="${esc(l.photo)}" alt=""></span><span class="tx"><b>${esc(l.name || l.result?.summary || 'Outfit')}</b>${mixBar(EN.toPercents(l.result?.mix || {}))}<small>${new Date(l.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span></button>`).join('')}</div>` : ''; };
+  return sec('mine', 'My outfit photos', 'Outfits you have worn and checked.') + sec('inspo', 'Inspiration', 'Outfits you have seen and want to remember.');
+}
+function photoLookSheet(l) {
+  sheet(`<h2 style="margin-top:0">${l.type === 'inspo' ? 'Inspiration' : 'My outfit'}</h2><img id="plimg" alt="Outfit" style="display:block;max-width:100%;max-height:420px;border-radius:12px;margin:0 auto 10px">
+  <label class="f" for="pln">Name or note</label><input type="text" id="pln" value="${esc(l.name || '')}" placeholder="e.g. Friday dinner">
+  ${outfitResultHtml(l.result || {})}
+  <div class="row between" style="margin-top:16px"><button class="btn small ghost" id="plmv">Move to ${l.type === 'inspo' ? 'my outfits' : 'inspiration'}</button><button class="btn small ghost" id="pldl" style="color:var(--bad);border-color:var(--bad)">Delete</button></div>
+  <p><button class="btn ghost wide" data-close>Close</button></p>`, async el => {
+    $('#plimg', el).src = await DB.url(l.photo);
+    $('#pln', el).onchange = async e => { l.name = e.target.value.trim(); await DB.put('looks', l); await loadMine(); render(); };
+    $('#plmv', el).onclick = async () => { l.type = l.type === 'inspo' ? 'mine' : 'inspo'; await DB.put('looks', l); await loadMine(); closeSheet(); render(); toast('Moved'); };
+    $('#pldl', el).onclick = async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; } await DB.del('looks', l.id); await DB.del('blobs', l.photo); await loadMine(); closeSheet(); render(); };
+  });
+}
 const owned = () => st.items.filter(i => !st.ownOnly || i.status === 'own' || i.status === 'bought');
 // small stacked bar + labels showing essence percentages
 function mixBar(m, big) {
@@ -624,13 +641,31 @@ function outfitsView() {
   const os = outfits(), canSuggest = owned().filter(i => i.essence || i.fabricEss).length >= 2;
   return `<p class="mute">Put outfits together from your own clothes. Each one gets a full analysis: how many percent of each essence it holds, compared with your blend.</p>
   <label class="row" style="min-height:40px;font-size:14px"><input type="checkbox" id="own" ${st.ownOnly ? 'checked' : ''} style="width:22px;height:22px"> Only pieces I own</label>
-  <div class="card"><p style="margin-top:0"><b>Check an outfit from a photo</b></p><p class="mute" style="font-size:13px">Take a mirror photo of what you are wearing, or choose one. The app tells you what works for you and what does not. The photo is sent to Claude to be looked at and is not stored.</p>
+  <div class="card"><p style="margin-top:0"><b>Check an outfit from a photo</b></p><p class="mute" style="font-size:13px">Take a mirror photo of what you are wearing, or choose one. The app tells you what works for you and what does not. The photo is sent to Claude to be looked at. Afterwards you can save it as your own outfit or as inspiration.</p>
   <label class="btn small">Check an outfit photo<input type="file" accept="image/*" id="ofph" hidden></label></div>
+  ${photoLooksHtml()}
+  ${photoLooks('mine').length || photoLooks('inspo').length ? '<h2 style="margin:18px 0 4px">Outfits from my wardrobe</h2>' : ''}
   <p><button class="btn ghost small" id="sugg" ${canSuggest ? '' : 'disabled'}>Suggest outfits from my clothes</button></p><div id="sugbox"></div>
   ${os.length ? os.map(o => { const items = o.items.map(id => st.items.find(i => i.id === id)).filter(Boolean); return `<div class="card"><div class="row between"><h3 style="margin:0">${esc(o.name)}</h3><small>${items.length} pieces</small></div>
     <div class="othumbs">${items.map(thumb).join('')}</div>${mixBar(EN.outfitMix(items), true)}<details><summary>Full analysis</summary>${analysisHtml(items)}</details>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-eo="${o.id}">Edit</button><button class="btn small ghost" data-try="${o.id}">Try on AI-me</button><button class="btn small ghost" data-do="${o.id}">Delete</button></div></div>`; }).join('')
     : '<div class="empty"><p>No outfits yet.</p><p>Tap New outfit, or let the app suggest some from your clothes.</p></div>'}`;
+}
+// the outfit-photo assessment as html (used right after the check and for saved outfit photos)
+function outfitResultHtml(j) {
+  const mix = EN.toPercents(j.mix || {}), P = st.me.essences || {};
+      const rows = ES().order.filter(k => (+P[k] || 0) || mix[k]);
+      const L = (t, lvl) => `<div class="vl ${lvl}">${esc(t)}</div>`;
+      const V = { works: ['good', 'Works'], partly: ['warn', 'Partly'], not: ['bad', 'Does not work'] }, parts = ['Clothes', 'Shoes', 'Bag and accessories', 'Jewellery', 'Hair', 'Makeup', 'Nails'];
+      const rev = (j.review || []), revHtml = parts.filter(pt => rev.some(x => x.part === pt)).map(pt => `<p style="margin:12px 0 2px"><b>${pt}</b></p>${rev.filter(x => x.part === pt).map(x => `<div class="vl ${(V[x.verdict] || V.partly)[0]}"><b>${esc(cap(x.what))}</b> · ${(V[x.verdict] || V.partly)[1]}. ${esc(x.comment)}</div>`).join('')}`).join('');
+  return `<p><b>${esc(j.summary || '')}</b></p>
+        ${revHtml ? `<h3 style="margin:16px 0 0">Everything in the outfit, one by one</h3>${revHtml}` : ''}
+        ${!revHtml && (j.works || []).length ? `<p style="margin:12px 0 2px"><b>What works for you in this outfit</b></p>${j.works.map(t => L(t, 'good')).join('')}` : ''}
+        ${!revHtml && (j.not || []).length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this outfit</b></p>${j.not.map(t => L(t, 'bad')).join('')}` : ''}
+        ${(j.tips || []).length ? `<p style="margin:12px 0 2px"><b>To make it more you</b></p>${j.tips.map(t => L(t, 'info')).join('')}` : ''}
+        <h3 style="margin:18px 0 4px">The outfit's essences compared with yours</h3>${mixBar(mix, true)}
+        <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${rows.map(k => `<tr><td><span class="dot" style="--c:${essColor(k)}"></span> ${essName(k)}</td><td>${mix[k] || 0} %</td><td>${+P[k] || 0} %</td></tr>`).join('')}</table>
+        ${!revHtml && (j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}`;
 }
 async function outfitPhoto(f) {
   // show a small copy: a full-size iPhone photo (up to 48 MP) can freeze Safari
@@ -643,19 +678,14 @@ async function outfitPhoto(f) {
       const r = await fetch(CHAT_API + '/outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: cv.toDataURL('image/jpeg', 0.85), profile, code: localStorage.getItem('stil.chatcode') || '', device: deviceId() }) }).catch(() => { throw new Error('The app could not reach its photo reader.'); });
       const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { code: j.code });
       if (!j.found) { box.innerHTML = '<p>The app could not see an outfit on the photo. Try a photo where the clothes are clearly visible.</p>'; return; }
-      const mix = EN.toPercents(j.mix || {}), P = p.essences || {};
-      const rows = ES().order.filter(k => (+P[k] || 0) || mix[k]);
-      const L = (t, lvl) => `<div class="vl ${lvl}">${esc(t)}</div>`;
-      const V = { works: ['good', 'Works'], partly: ['warn', 'Partly'], not: ['bad', 'Does not work'] }, parts = ['Clothes', 'Shoes', 'Bag and accessories', 'Jewellery', 'Hair', 'Makeup', 'Nails'];
-      const rev = (j.review || []), revHtml = parts.filter(pt => rev.some(x => x.part === pt)).map(pt => `<p style="margin:12px 0 2px"><b>${pt}</b></p>${rev.filter(x => x.part === pt).map(x => `<div class="vl ${(V[x.verdict] || V.partly)[0]}"><b>${esc(cap(x.what))}</b> · ${(V[x.verdict] || V.partly)[1]}. ${esc(x.comment)}</div>`).join('')}`).join('');
-      box.innerHTML = `<p><b>${esc(j.summary || '')}</b></p>
-        ${revHtml ? `<h3 style="margin:16px 0 0">Everything in the outfit, one by one</h3>${revHtml}` : ''}
-        ${!revHtml && (j.works || []).length ? `<p style="margin:12px 0 2px"><b>What works for you in this outfit</b></p>${j.works.map(t => L(t, 'good')).join('')}` : ''}
-        ${!revHtml && (j.not || []).length ? `<p style="margin:12px 0 2px"><b>What does not work for you in this outfit</b></p>${j.not.map(t => L(t, 'bad')).join('')}` : ''}
-        ${(j.tips || []).length ? `<p style="margin:12px 0 2px"><b>To make it more you</b></p>${j.tips.map(t => L(t, 'info')).join('')}` : ''}
-        <h3 style="margin:18px 0 4px">The outfit's essences compared with yours</h3>${mixBar(mix, true)}
-        <table class="cmp"><tr><th></th><th>Outfit</th><th>You</th></tr>${rows.map(k => `<tr><td><span class="dot" style="--c:${essColor(k)}"></span> ${essName(k)}</td><td>${mix[k] || 0} %</td><td>${+P[k] || 0} %</td></tr>`).join('')}</table>
-        ${!revHtml && (j.pieces || []).length ? `<p class="mute" style="font-size:13px;margin-top:8px">Pieces the app saw: ${j.pieces.map(x => esc(x.name) + (x.essence !== 'none' ? ' (' + essName(x.essence) + ')' : '')).join(', ')}</p>` : ''}`;
+      box.innerHTML = outfitResultHtml(j) + `<div class="card" style="margin-top:16px"><p style="margin-top:0"><b>Save this outfit</b></p><div class="row"><button class="btn small" data-ofsave="mine">As my own outfit</button><button class="btn small ghost" data-ofsave="inspo">As inspiration</button></div></div>`;
+      $$('[data-ofsave]', box).forEach(b => b.onclick = async () => {
+        const kind = b.dataset.ofsave, photo = await DB.putBlob(small);
+        await DB.put('looks', { id: DB.uid(), pid: st.me.id, kind: 'photo', type: kind, photo, result: j, name: '', created: Date.now() });
+        await loadMine(); $$('[data-ofsave]', box).forEach(x => x.disabled = true);
+        b.textContent = 'Saved'; toast(kind === 'mine' ? 'Saved under Wardrobe, Outfits, My outfit photos' : 'Saved under Wardrobe, Outfits, Inspiration');
+        if (location.hash.includes('garderobe')) render();
+      });
     } catch (err) { box.innerHTML = `<p>${esc(err.code === 'locked' ? 'Add the access code under Profile first.' : err.message)}</p>`; }
   });
 }
@@ -693,6 +723,7 @@ V.garderobeMount = v => {
       hydrate(box);
       $$('[data-keep]', box).forEach(b => b.onclick = async () => { const r = res[+b.dataset.keep]; await DB.put('looks', { id: DB.uid(), pid: st.me.id, kind: 'outfit', name: 'Suggested outfit', items: r.items.map(x => x.id), created: Date.now() }); await loadMine(); render(); toast('Outfit saved'); });
     };
+    $$('[data-pl]', v).forEach(b => b.onclick = () => photoLookSheet(st.looks.find(l => l.id === b.dataset.pl)));
     $$('[data-eo]', v).forEach(b => b.onclick = () => outfitEditor(outfits().find(o => o.id === b.dataset.eo)));
     $$('[data-try]', v).forEach(b => b.onclick = () => { const o = outfits().find(x => x.id === b.dataset.try); tryOn(o.items.map(id => st.items.find(i => i.id === id)).filter(Boolean)); });
     $$('[data-do]', v).forEach(b => b.onclick = async () => { if (b.dataset.sure) { await DB.del('looks', b.dataset.do); await loadMine(); render(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } });
