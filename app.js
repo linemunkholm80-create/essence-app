@@ -431,7 +431,11 @@ function itemEditor(item, status = 'considering') {
         let c = await Promise.race([cutAt(blob, r.point, r.box), timeout(20000)]); if (!c) { c = await polygonCut(blob, r.outline).catch(() => null); clientLog('cut: magic touch gave nothing, outline ' + (c ? 'used' : 'failed too')); } if (c) { pendingCut = c; draw(URL.createObjectURL(c)); clientLog('cut ok, ' + c.size + ' bytes'); } else clientLog('cut: no cut-out at all');
         help.textContent = 'Read by the app from the photo. Change anything that is wrong.';
       } catch (err) {
-        help.textContent = err.code === 'locked' ? 'Add the access code under Profile so the app can look at photos.' : err.message + ' Write what it is above.';
+        if (err.code === 'locked') {
+          // without the code the app can only read colour from pixels, not the essences: ask for it right here
+          help.innerHTML = `<b>The app needs the access code to find the essences in the piece.</b> Without it, it can only guess the colour.<br><input type="text" id="lcode" placeholder="Access code" autocapitalize="off" autocomplete="off" style="margin:8px 0"><button class="btn small" id="lgo">Try again</button>`;
+          $('#lgo', el).onclick = () => { const c = $('#lcode', el).value.trim(); if (!c) return; localStorage.setItem('stil.chatcode', c); look(blob, isNew, light); };
+        } else help.textContent = err.message + ' Write what it is above.';
         toast(err.code === 'locked' ? 'Access code missing or wrong (Profile → Style chat)' : err.message);
         if (isNew) { pendingCut = await bestCutout(blob) || false; autoColour(); if (pendingCut) draw(URL.createObjectURL(pendingCut)); }
       }
