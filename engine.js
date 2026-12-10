@@ -104,6 +104,7 @@
       if (item.flags?.[k] && !(+profile.essences?.[k]) && !seen.has(k)) { add('bad', `The piece has ${E().list[k].name} touches, and ${E().list[k].name} is not one of your essences. Keep it in mind when you put the rest of the outfit together.`, true); out[out.length - 1].x = true; }
     }
     if (item.details >= 3) add('warn', `${item.details} decorative details on one piece is a lot. One or two is often better; keep the rest of the outfit plain.`, true);
+    if (item.details >= 3) out[out.length - 1].x = true;   // advice only, never decides the verdict
     else if (item.details) add('good', `${item.details} decorative detail${item.details > 1 ? 's' : ''}, which is just right.`);
     if (item.hex && se) {
       const face = item.place === 'ansigt';
@@ -115,6 +116,9 @@
       if (face && se.value > 0.3 && L < 28 && !out.some(o => o.lvl === 'bad' && o.t.startsWith('The colour'))) add('warn', `Very dark colours near the face are hard for your season (${se.name}). An open neckline and light jewellery help. ${se.black || ''}`);
     }
     const cnt = out.filter(o => !o.x), worst = essLvl === 'bad' || cnt.some(o => o.lvl === 'bad') ? 'bad' : essLvl === 'warn' || cnt.some(o => o.lvl === 'warn') ? 'warn' : 'good';
+    // if something other than the essences (the colour, a ticked box) lowers the verdict, say so plainly
+    const rank = { good: 0, warn: 1, bad: 2 }, lowered = cnt.filter(o => rank[o.lvl] > rank[essLvl] && rank[o.lvl] === rank[worst]);
+    if (lowered.length && Object.keys(mixAll).length) out.unshift({ lvl: worst, t: `The essences are ${match} % you, so the cut and fabric are not the problem. The verdict is lowered by: ${lowered.map(o => o.t.split(/[.:]/)[0].toLowerCase()).join('; ')}.`, no: true, x: true });
     return { lines: out, overall: worst, match: Object.keys(mixAll).length ? match : null, label: worst === 'good' && essLabel ? essLabel : { bad: 'Probably not for you', warn: 'Think it over', good: 'Good choice' }[worst] };
   }
 
