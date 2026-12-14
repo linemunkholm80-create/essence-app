@@ -627,14 +627,17 @@ const owned = () => st.items.filter(i => !st.ownOnly || i.status === 'own' || i.
 // how the piece's blend was worked out: each part's share of the surface and its essence
 // How much of YOUR blend this one piece covers for an outfit: one bar per essence you have, filled by this piece.
 function coverHtml(v) {
+  // In words: for each of your essences, is it in this piece, and is there room for more of it in the outfit?
   if (!v.cover) return '';
   const P = st.me?.essences || {}, ks = Object.keys(v.cover).sort((a, b) => (+P[b] || 0) - (+P[a] || 0));
-  const full = ks.filter(k => v.cover[k] >= 0.9), part = ks.filter(k => v.cover[k] >= 0.15 && v.cover[k] < 0.9), rest = ks.filter(k => v.cover[k] < 0.15);
-  const list = a => a.map(essName).join(a.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1');
-  const txt = [full.length ? `This piece covers all of your ${list(full)}.` : '', part.length ? `It covers part of your ${list(part)}.` : '', rest.length ? `${list(rest)} ${rest.length > 1 ? 'go' : 'goes'} in the rest of the outfit.` : ''].filter(Boolean).join(' ');
-  return `<div class="cover"><p style="margin:2px 0 6px;font-weight:600">How much of you this piece covers</p>
-  ${ks.map(k => `<div class="cvrow"><span>${essName(k)} <small class="mute">${+P[k]} %</small></span><span class="cvbar"><i style="width:${Math.round(v.cover[k] * 100)}%;background:${essColor(k)}"></i></span></div>`).join('')}
-  <p class="mute" style="font-size:13px;margin:6px 0 10px">${txt}</p></div>`;
+  const inP = ks.filter(k => v.cover[k] >= 0.05), out = ks.filter(k => v.cover[k] < 0.05);
+  const row = k => { const c = v.cover[k], n = essName(k);
+    const t = c >= 0.9 ? `All the ${n} an outfit needs is in this piece. Add no more ${n}.` : c >= 0.6 ? `Most of the ${n} an outfit needs. Add only a touch more ${n}.` : c >= 0.4 ? `About half the ${n} an outfit needs. Room for one more ${n} piece.` : `A little ${n}. Room for more ${n} in the outfit.`;
+    return `<div class="cvrow"><span class="dot" style="--c:${essColor(k)}"></span><span><b>${n}</b> <small class="mute">(you are ${+P[k]} %)</small><br>${t}</span></div>`; };
+  const list = a => a.map(essName).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return `<div class="cover"><p style="margin:2px 0 4px;font-weight:600">Your essences in this piece</p>
+  ${inP.map(row).join('')}
+  ${out.length ? `<div class="cvrow"><span class="dot" style="--c:var(--line)"></span><span><b>Not in this piece:</b> ${list(out)}. Bring ${out.length > 1 ? 'them' : 'it'} in with the rest of the outfit.</span></div>` : ''}</div>`;
 }
 function partsHtml(item, v) {
   // a plain explanation of the match: each part, its share of the piece, its essence, and how much it counts for you
