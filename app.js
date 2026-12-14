@@ -632,7 +632,7 @@ function coverHtml(v) {
   const P = st.me?.essences || {}, ks = Object.keys(v.cover).sort((a, b) => (+P[b] || 0) - (+P[a] || 0));
   const inP = ks.filter(k => v.cover[k] >= 0.05), out = ks.filter(k => v.cover[k] < 0.05);
   const row = k => { const c = v.cover[k], n = essName(k);
-    const t = c >= 0.9 ? `All the ${n} an outfit needs is in this piece. Add no more ${n}.` : c >= 0.6 ? `Most of the ${n} an outfit needs. Add only a touch more ${n}.` : c >= 0.4 ? `About half the ${n} an outfit needs. Room for one more ${n} piece.` : `A little ${n}. Room for more ${n} in the outfit.`;
+    const t = c >= 0.9 ? `This piece gives the outfit all the ${n} you need. Add no more ${n}.` : c >= 0.6 ? `This piece gives the outfit most of your ${n}. Add only a touch more ${n}.` : c >= 0.4 ? `This piece gives the outfit about half of your ${n}. Room for one more ${n} piece.` : `This piece gives the outfit some of your ${n}. Room for more ${n} in the other pieces.`;
     return `<div class="cvrow"><span class="dot" style="--c:${essColor(k)}"></span><span><b>${n}</b> <small class="mute">(you are ${+P[k]} %)</small><br>${t}</span></div>`; };
   const list = a => a.map(essName).join(', ').replace(/, ([^,]*)$/, ' and $1');
   return `<div class="cover"><p style="margin:2px 0 4px;font-weight:600">Your essences in this piece</p>
